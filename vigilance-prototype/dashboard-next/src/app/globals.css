@@ -3,24 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --background: #06080F;
-  --foreground: #f8fafc;
+  color-scheme: dark;
+  --background: #07090D;
+  --foreground: #f4f4f5;
 
-  /* Surface Layers */
-  --bg-void: #06080F;
-  --bg-surface: #0D1322;
-  --bg-raised: #131B30;
-  --bg-glass: rgba(13, 19, 34, 0.75);
+  /* Surface Layers — Quiet Obsidian Graphite */
+  --bg-void: #07090D;
+  --bg-surface: #0D1017;
+  --bg-raised: #141923;
+  --bg-glass: rgba(15, 18, 25, 0.78);
 
   /* Borders & Dividers */
-  --border-subtle: #1E293B;
-  --border-active: #334155;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(255, 255, 255, 0.16);
   --border-accent: rgba(245, 158, 11, 0.35);
 
   /* Text & Foreground */
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-disabled: #64748B;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-disabled: #71717a;
 
   /* Semantic State Colors */
   --status-critical: #EF4444;
@@ -37,13 +38,18 @@ body {
   overflow-x: hidden;
 }
 
+:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
 /* Glassmorphism System */
 .glass-panel {
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+  background: rgba(14, 17, 24, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .glass-card {
@@ -399,21 +405,21 @@ body {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   TIER-1 DEFENSE & OBSIDIAN MISSION CONTROL TOKENS
+   OBSIDIAN GRAPHITE TELEMETRY SURFACE TOKENS
    ════════════════════════════════════════════════════════════════════ */
 
 .glass-obsidian {
-  background: rgba(11, 15, 25, 0.70);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(30, 41, 59, 0.65);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(14, 17, 24, 0.80);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .glass-obsidian-hover:hover {
-  background: rgba(17, 24, 39, 0.80);
-  border-color: rgba(245, 158, 11, 0.30);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(19, 24, 34, 0.88);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 /* Tactical HUD Reticle & Crosshair Styling */
@@ -468,4 +474,13 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.40);
   color: #f87171;
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.20);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

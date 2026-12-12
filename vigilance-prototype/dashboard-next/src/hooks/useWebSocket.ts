@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { getApiBase } from '@/lib/api';
 import { WebSocketMessage } from '@/types/vigilance';
 
-export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void) {
+export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void, enabled = false) {
   const [isConnected, setIsConnected] = useState(false);
   const [lastMessage, setLastMessage] = useState<WebSocketMessage | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -18,7 +18,7 @@ export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void) {
   }, [onMessage]);
 
   const connect = useCallback(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !enabled) return;
 
     // Avoid duplicate connection if already open or connecting
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
@@ -26,12 +26,12 @@ export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void) {
     }
 
     const base = getApiBase();
-    let wsUrl =
+    const wsUrlBase =
       process.env.NEXT_PUBLIC_WS_URL ||
-      (base ? base.replace(/^http/, 'ws') + '/ws' : '') ||
-      (window.location.hostname === 'localhost' ? 'ws://localhost:8000/ws' : '');
+      (base ? base.replace(/^http/, 'ws') + '/ws' : '');
 
-    if (!wsUrl) return;
+    if (!wsUrlBase) return;
+    let wsUrl = wsUrlBase;
 
     const apiKey = process.env.NEXT_PUBLIC_API_KEY || 'vigilance_sih_2026';
     if (apiKey && !wsUrl.includes('token=')) {
@@ -101,9 +101,13 @@ export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void) {
       backoffRef.current = Math.min(delay * 1.5, 30000);
       reconnectTimeoutRef.current = setTimeout(connect, delay);
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) {
+      setIsConnected(false);
+      return;
+    }
     connect();
     return () => {
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
@@ -112,7 +116,7 @@ export function useWebSocket(onMessage?: (msg: WebSocketMessage) => void) {
         wsRef.current = null;
       }
     };
-  }, [connect]);
+  }, [connect, enabled]);
 
   return { isConnected, lastMessage };
 }

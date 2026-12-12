@@ -5,20 +5,17 @@ import Header from '@/components/Header';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import KPICard from '@/components/KPICard';
 import RPIProgressBar from '@/components/RPIProgressBar';
-import SeverityBadge from '@/components/SeverityBadge';
-import NoiseOverlay from '@/components/reactbits/NoiseOverlay';
-import AgentThoughtStream from '@/components/manus/AgentThoughtStream';
 import CommandPalette from '@/components/manus/CommandPalette';
 import SpotlightCard from '@/components/reactbits/SpotlightCard';
 import CorridorDistressSpline from '@/components/charts/CorridorDistressSpline';
 import RPIRadialGauge from '@/components/charts/RPIRadialGauge';
 import TrafficAnalyticsSection from '@/components/charts/TrafficAnalyticsSection';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { CHENNAI_ROADS, DEFECT_INFO } from '@/lib/constants';
-import { BarChart3, TrendingUp, AlertTriangle, Layers, Truck, ShieldCheck, MapPin, Sparkles, Eye } from 'lucide-react';
+import { CHENNAI_ROADS } from '@/lib/constants';
+import { BarChart3, TrendingUp, AlertTriangle, Layers, Truck, ShieldCheck, MapPin, Eye } from 'lucide-react';
 
 export default function AnalyticsPage() {
-  const { stats, clusters, detections, isConnected, backendAvailable, lastUpdated, refreshData, triggerDedup } =
+  const { stats, clusters, detections, isConnected, backendAvailable, backendStatus, lastUpdated, refreshData, triggerDedup } =
     useDashboardData();
 
   const [showCommandPalette, setShowCommandPalette] = useState(false);
@@ -62,19 +59,27 @@ export default function AnalyticsPage() {
       : 84.5;
   }, [clusters]);
 
+  const rawObservationCount = useMemo(() => {
+    const clusterPasses = clusters.reduce((acc, c) => acc + (c.detection_count || 0), 0);
+    return Math.max(stats.total_detections, clusterPasses, clusters.length, 1);
+  }, [clusters, stats.total_detections]);
+
+  const dedupReductionPct = useMemo(() => {
+    const ratio = (1 - clusters.length / rawObservationCount) * 100;
+    return Math.max(0, ratio).toFixed(1);
+  }, [clusters.length, rawObservationCount]);
+
   return (
-    <div className="flex flex-col min-h-screen bg-slate-950 text-slate-100 font-sans select-none relative">
+    <div className="flex flex-col min-h-screen bg-[#07090D] text-zinc-100 font-sans relative pb-16 md:pb-0">
       <Header
         activeVehicles={stats.active_vehicles}
         isConnected={isConnected}
+        backendAvailable={backendAvailable}
+        backendStatus={backendStatus}
         onRefresh={refreshData}
         onTriggerDedup={triggerDedup}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
       />
-
-      <div className="px-4 lg:px-6 pt-2">
-        <AgentThoughtStream />
-      </div>
 
       <main className="flex-1 p-4 lg:p-6 flex flex-col gap-6 max-w-7xl mx-auto w-full">
         {/* Page Title & Breadcrumb */}
@@ -93,56 +98,52 @@ export default function AnalyticsPage() {
         {/* Top Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
           <KPICard
-            title="Total Detections"
-            value={stats.total_detections}
-            subtitle="Raw Mobile Ingests"
+            title="Clustered Passes"
+            value={rawObservationCount}
+            subtitle="Total vehicle observations"
             icon={Eye}
             colorClass="text-amber-400"
             spotlightColor="amber"
-            sparklineData={[20, 28, 25, 42, 38, 55, 62]}
           />
           <KPICard
             title="Deduplication Ratio"
-            value={`${((1 - stats.deduplicated_clusters / Math.max(1, stats.total_detections)) * 100).toFixed(1)}%`}
-            subtitle="Noise & Duplicate Rejection"
+            value={`${dedupReductionPct}%`}
+            subtitle={`${rawObservationCount} passes → ${clusters.length} clusters`}
             icon={Layers}
             colorClass="text-emerald-400"
             spotlightColor="emerald"
-            sparklineData={[60, 65, 72, 70, 78, 82, 85]}
           />
           <KPICard
             title="Avg Priority Score"
             value={overallAvgRpi.toFixed(1)}
-            subtitle="Dynamic Multi-Factor RPI"
+            subtitle="Weighted multi-factor RPI"
             icon={AlertTriangle}
             colorClass="text-amber-400"
             spotlightColor="amber"
-            sparklineData={[78, 80, 82, 83, 84, 85, Math.round(overallAvgRpi)]}
           />
           <KPICard
             title="Critical Hazards (D40)"
             value={stats.critical_severity}
-            subtitle="Requires Emergency PWD Infill"
+            subtitle="Priority repair required"
             icon={ShieldCheck}
-            colorClass="text-red-400"
+            colorClass="text-rose-400"
             spotlightColor="red"
-            sparklineData={[2, 4, 3, 5, 4, 7, 8]}
           />
         </div>
 
-        {/* Cinematic ApexCharts Suite Grid */}
+        {/* Time-Series & Weight Distribution Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Spline Area Chart */}
-          <div className="lg:col-span-8 bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-xl p-4 flex flex-col shadow-xl">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 font-mono text-xs">
+          <div className="lg:col-span-8 bg-[#0D1017]/90 border border-white/[0.08] rounded-xl p-4 flex flex-col">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/[0.08] font-mono text-xs">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-amber-400" />
-                <span className="font-bold text-slate-200 uppercase">Corridor Distress Ingestion vs Velocity</span>
+                <span className="font-semibold text-zinc-200 uppercase">Corridor Distress Ingestion vs Velocity</span>
               </div>
-              <span className="text-[10px] text-amber-400 font-bold">APEXCHARTS DUAL-SPLINE</span>
+              <span className="text-[10px] text-zinc-400 font-semibold">TIME SERIES</span>
             </div>
-            <p className="text-xs text-slate-400 font-mono mb-2">
-              Time-series correlation between bus operating speed (km/h) and distress frequency along arterial routes
+            <p className="text-xs text-zinc-400 font-mono mb-2">
+              Time-series correlation between transit operating speed (km/h) and distress frequency along arterial routes
             </p>
             <div className="h-64">
               <CorridorDistressSpline potholesCount={stats.potholes} cracksCount={stats.cracks} />
@@ -150,60 +151,61 @@ export default function AnalyticsPage() {
           </div>
 
           {/* RPI Concentric Radial Gauge */}
-          <div className="lg:col-span-4 bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between shadow-xl">
+          <div className="lg:col-span-4 bg-[#0D1017]/90 border border-white/[0.08] rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 font-mono text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-white/[0.08] font-mono text-xs">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span className="font-bold text-slate-200 uppercase">RPI Weight Distribution</span>
+                  <BarChart3 className="w-4 h-4 text-amber-400" />
+                  <span className="font-semibold text-zinc-200 uppercase">RPI Factor Weights</span>
                 </div>
-                <span className="text-[10px] text-amber-400 font-bold">RADIAL BAR</span>
+                <span className="text-[10px] text-zinc-400 font-semibold">WEIGHTED MODEL</span>
               </div>
-              <p className="text-xs text-slate-400 font-mono mt-2 mb-1">
-                Multi-radial breakdown of the 4 priority factors: Severity, Frequency, Highway, and POI proximity
+              <p className="text-xs text-zinc-400 font-mono mt-2 mb-1">
+                Breakdown of priority factors: Severity (40%), Density (25%), Hierarchy (20%), POI Proximity (15%)
               </p>
               <div className="h-60 flex items-center justify-center">
                 <RPIRadialGauge rpiScore={overallAvgRpi} />
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-slate-400 flex items-center justify-between">
+            <div className="pt-2 border-t border-white/[0.08] text-[10px] font-mono text-zinc-400 flex items-center justify-between">
               <span>Target: Zero Accident Corridor</span>
-              <span className="text-amber-400">Formula V2.4 Active</span>
+              <span className="text-amber-400">RPI V2.4</span>
             </div>
           </div>
         </div>
 
         {/* Chennai Arterial Road Corridor Risk Matrix */}
-        <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-xl p-4 lg:p-5 flex flex-col gap-4 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div className="bg-[#0D1017]/90 border border-white/[0.08] rounded-xl p-4 lg:p-5 flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
             <div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-amber-400" />
-                <h2 className="text-sm font-bold font-mono uppercase text-slate-100">
+                <h2 className="text-sm font-semibold font-mono uppercase text-zinc-100">
                   Chennai Arterial Road Corridor Risk Matrix
                 </h2>
               </div>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">
-                Dynamic risk priority index calculated across primary transit routes in the Greater Chennai region
+              <p className="text-xs text-zinc-400 font-mono mt-0.5">
+                Road priority index calculated across primary transit corridors in the Greater Chennai region
               </p>
             </div>
-            <span className="text-[11px] font-mono text-amber-400 bg-amber-950 px-2.5 py-1 rounded border border-amber-800 self-start sm:self-auto">
+            <span className="text-[11px] font-mono text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded border border-amber-500/30 self-start sm:self-auto">
               8 Arterials Monitored
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
+              <caption className="sr-only">Chennai arterial corridor risk priority matrix</caption>
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400 text-[11px] uppercase">
-                  <th className="pb-3 font-semibold">Corridor Name</th>
-                  <th className="pb-3 font-semibold">Classification</th>
-                  <th className="pb-3 font-semibold text-center">Clusters</th>
-                  <th className="pb-3 font-semibold text-center">Raw Ingests</th>
-                  <th className="pb-3 font-semibold text-center">Critical (D40)</th>
-                  <th className="pb-3 font-semibold">Average RPI</th>
-                  <th className="pb-3 font-semibold">Action Status</th>
+                <tr className="border-b border-white/[0.08] text-zinc-400 text-[11px] uppercase">
+                  <th scope="col" className="pb-3 font-semibold">Corridor Name</th>
+                  <th scope="col" className="pb-3 font-semibold">Classification</th>
+                  <th scope="col" className="pb-3 font-semibold text-center">Clusters</th>
+                  <th scope="col" className="pb-3 font-semibold text-center">Raw Ingests</th>
+                  <th scope="col" className="pb-3 font-semibold text-center">Critical (D40)</th>
+                  <th scope="col" className="pb-3 font-semibold">Average RPI</th>
+                  <th scope="col" className="pb-3 font-semibold">Action Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -267,7 +269,7 @@ export default function AnalyticsPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-100 text-xs font-mono">{vehId}</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 </div>
                 <div className="flex items-baseline justify-between mt-1">
                   <span className="text-xl font-bold font-mono text-zinc-100">{vData.count}</span>

@@ -21,19 +21,23 @@ export function useDashboardData() {
   const checkHealth = useCallback(async () => {
     const health = await getHealth();
     if (health && health.status === 'healthy') {
-      setBackendStatus('healthy');
-      return true;
+      const liveBackend =
+        health.backend_connected === true ||
+        (Boolean(health.mode) && health.mode !== 'demo-store') ||
+        (!('backend_connected' in health) && Boolean(getApiBase()));
+      setBackendStatus(liveBackend ? 'healthy' : 'unreachable');
+      return liveBackend;
     }
+    setBackendStatus('unreachable');
     return false;
   }, []);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     const apiBase = getApiBase();
-    
+
     try {
-      // First check health
-      const isHealthy = await checkHealth();
+      const liveBackend = await checkHealth();
 
       const [fetchedStats, fetchedDetections, fetchedClusters] = await Promise.all([
         getStats(),
@@ -42,8 +46,7 @@ export function useDashboardData() {
       ]);
 
       if (fetchedStats && fetchedClusters && fetchedClusters.length > 0) {
-        setBackendAvailable(true);
-        setBackendStatus('healthy');
+        setBackendAvailable(liveBackend);
         setStats(fetchedStats);
         if (fetchedDetections && fetchedDetections.length > 0) {
           setDetections(fetchedDetections);
@@ -60,14 +63,13 @@ export function useDashboardData() {
           }
         } catch {}
         setClusters(clustersToSet);
-      } else if (isHealthy) {
-        setBackendAvailable(true);
-        setBackendStatus('healthy');
       } else {
-        setBackendAvailable(false);
-        setBackendStatus(apiBase ? 'cold-starting' : 'unreachable');
+        setBackendAvailable(liveBackend);
+        if (!liveBackend && apiBase) {
+          setBackendStatus('cold-starting');
+        }
       }
-    } catch (err) {
+    } catch {
       setBackendAvailable(false);
       setBackendStatus(apiBase ? 'cold-starting' : 'unreachable');
     } finally {
@@ -106,7 +108,7 @@ export function useDashboardData() {
     }
   }, [loadData]);
 
-  const { isConnected } = useWebSocket(handleWsMessage);
+  const { isConnected } = useWebSocket(handleWsMessage, backendAvailable === true);
 
   // Continuous edge telemetry stream simulator when WebSocket is disconnected or idle
   useEffect(() => {

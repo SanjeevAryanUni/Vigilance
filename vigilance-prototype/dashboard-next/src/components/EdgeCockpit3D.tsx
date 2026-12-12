@@ -314,8 +314,8 @@ export default function EdgeCockpit3D({
               <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 border-b-2 border-l-2 border-white" />
               <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 border-b-2 border-r-2 border-white" />
 
-              {/* Pulsing center reticle */}
-              <Crosshair className="w-4 h-4 text-red-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
+              {/* Center targeting reticle */}
+              <Crosshair className="w-4 h-4 text-red-400/80 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
 
               {/* Tag Label Box */}
               <div
@@ -373,9 +373,9 @@ export default function EdgeCockpit3D({
         <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800 flex items-center justify-between">
           <div>
             <div className="text-[10px] text-slate-400">MEMORY FOOTPRINT</div>
-            <div className="text-xs font-bold text-emerald-400">109.7 MB / 16 GB</div>
+            <div className="text-xs font-bold text-emerald-400 tabular-nums">109.7 MB INT8</div>
           </div>
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
         </div>
       </div>
     </div>

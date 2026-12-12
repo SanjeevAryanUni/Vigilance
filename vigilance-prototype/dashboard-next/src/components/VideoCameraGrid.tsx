@@ -66,8 +66,20 @@ export default function VideoCameraGrid({
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Poll Flask video_server for live stats
+  // Poll Flask video_server only when an external non-localhost URL is configured
   useEffect(() => {
+    const isRemoteLocalhostTarget = statsUrl.includes('localhost:8001') || statsUrl.includes('127.0.0.1:8001');
+    const shouldPollLocalServer =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+      Boolean(process.env.NEXT_PUBLIC_VIDEO_URL);
+
+    if (isRemoteLocalhostTarget && !shouldPollLocalServer) {
+      setIsLiveOnline(false);
+      setUseFallbackVideo(true);
+      return;
+    }
+
     let isMounted = true;
 
     const checkStats = async () => {
@@ -89,7 +101,7 @@ export default function VideoCameraGrid({
         } else if (isMounted) {
           setIsLiveOnline(false);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setIsLiveOnline(false);
         }
@@ -97,7 +109,7 @@ export default function VideoCameraGrid({
     };
 
     checkStats();
-    const interval = setInterval(checkStats, 2000);
+    const interval = setInterval(checkStats, 3000);
     return () => {
       isMounted = false;
       clearInterval(interval);

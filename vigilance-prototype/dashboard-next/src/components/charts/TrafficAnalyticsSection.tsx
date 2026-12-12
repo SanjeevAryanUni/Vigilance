@@ -139,11 +139,11 @@ export default function TrafficAnalyticsSection() {
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 font-mono text-xs">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-400" />
-              <span className="font-bold text-slate-200 uppercase">
+              <span className="font-semibold text-zinc-200 uppercase">
                 Corridor Congestion Index (%)
               </span>
             </div>
-            <span className="text-[10px] text-orange-400 font-bold">RECHARTS BAR</span>
+            <span className="text-[10px] text-zinc-400 font-semibold">CONGESTION %</span>
           </div>
           <p className="text-xs text-slate-400 font-mono mb-2">
             Real-time congestion severity computed from public fleet transit velocity & bus dwell times
@@ -190,11 +190,11 @@ export default function TrafficAnalyticsSection() {
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 font-mono text-xs">
             <div className="flex items-center gap-2">
               <Car className="w-4 h-4 text-amber-400" />
-              <span className="font-bold text-slate-200 uppercase">
-                Hourly Transit & Pedestrian Density
+              <span className="font-semibold text-zinc-200 uppercase">
+                Hourly Transit &amp; Pedestrian Density
               </span>
             </div>
-            <span className="text-[10px] text-amber-400 font-bold">COCO PERCEPTION</span>
+            <span className="text-[10px] text-zinc-400 font-semibold">PERCEPTION VOLUME</span>
           </div>
           <p className="text-xs text-slate-400 font-mono mb-2">
             Aggregated traffic count time-series recorded across active fleet dashcam nodes
@@ -318,14 +318,15 @@ export default function TrafficAnalyticsSection() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
+            <caption className="sr-only">Origin-Destination fleet passenger flow matrix</caption>
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 text-[11px] uppercase">
-                <th className="pb-2.5 font-semibold">Origin Hub</th>
-                <th className="pb-2.5 font-semibold text-center">Tambaram</th>
-                <th className="pb-2.5 font-semibold text-center">Guindy</th>
-                <th className="pb-2.5 font-semibold text-center">Central</th>
-                <th className="pb-2.5 font-semibold text-center">OMR Tech</th>
-                <th className="pb-2.5 font-semibold text-center">Koyambedu</th>
+              <tr className="border-b border-white/[0.08] text-zinc-400 text-[11px] uppercase">
+                <th scope="col" className="pb-2.5 font-semibold">Origin Hub</th>
+                <th scope="col" className="pb-2.5 font-semibold text-center">Tambaram</th>
+                <th scope="col" className="pb-2.5 font-semibold text-center">Guindy</th>
+                <th scope="col" className="pb-2.5 font-semibold text-center">Central</th>
+                <th scope="col" className="pb-2.5 font-semibold text-center">OMR Tech</th>
+                <th scope="col" className="pb-2.5 font-semibold text-center">Koyambedu</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">

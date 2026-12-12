@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 type CockpitTab = 'quantization' | 'bandwidth' | 'bom';
 
 export default function HardwareCockpit() {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<CockpitTab>('quantization');
   const [transitHours, setTransitHours] = useState(1);
 
@@ -31,39 +31,41 @@ export default function HardwareCockpit() {
   const bandwidthSaved = '99.998%';
 
   return (
-    <div className="glass-obsidian rounded-2xl overflow-hidden transition-all duration-300">
-      {/* Header Bar */}
-      <div
+    <div className="bg-[#0D1017]/90 border border-white/[0.08] rounded-xl overflow-hidden transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      {/* Header Toggle */}
+      <button
+        type="button"
+        aria-expanded={isExpanded}
         onClick={() => setIsExpanded(!isExpanded)}
-        className="px-4 py-3 bg-slate-900/60 flex items-center justify-between cursor-pointer border-b border-white/10 hover:bg-slate-800/50 transition-colors"
+        className="w-full text-left px-3.5 py-2.5 bg-white/[0.02] flex items-center justify-between cursor-pointer border-b border-white/[0.08] hover:bg-white/[0.04] transition-colors"
       >
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 shrink-0">
             <Cpu className="w-4 h-4" />
           </div>
-          <div>
-            <h3 className="font-mono font-bold text-xs tracking-wider text-slate-100 flex items-center gap-2">
-              <span>EDGE AI & HARDWARE COCKPIT</span>
-              <span className="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-normal">
-                BEL-VERIFIED
+          <div className="min-w-0">
+            <h3 className="font-mono font-semibold text-xs tracking-wider text-zinc-100 flex items-center gap-2">
+              <span className="truncate">EDGE AI BENCHMARKS</span>
+              <span className="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/10 text-amber-300 border border-amber-500/30 font-mono font-medium shrink-0">
+                INT8 ONNX
               </span>
             </h3>
-            <p className="text-[10px] text-slate-400 font-mono">
-              Quantization • Green Cellular Proof • Tactical BOM
+            <p className="text-[10px] text-zinc-400 font-mono truncate">
+              Quantization • Telemetry Savings • Unit BOM
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-amber-400">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono text-amber-400 tabular-nums">
             <Zap className="w-3.5 h-3.5" />
-            <span>41.74ms INT8</span>
+            <span>41.7 ms</span>
           </div>
-          <button className="text-slate-400 hover:text-slate-200">
+          <span aria-hidden="true" className="text-zinc-400">
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
+          </span>
         </div>
-      </div>
+      </button>
 
       <AnimatePresence>
         {isExpanded && (
@@ -101,16 +103,17 @@ export default function HardwareCockpit() {
                 <span>Bandwidth Proof</span>
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab('bom')}
                 className={cn(
-                  'flex-1 py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition font-semibold text-[11px]',
+                  'flex-1 py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition font-semibold text-[11px] cursor-pointer',
                   activeTab === 'bom'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 )}
               >
                 <HardDrive className="w-3.5 h-3.5" />
-                <span>Defense BOM</span>
+                <span>Hardware BOM</span>
               </button>
             </div>
 
@@ -189,20 +192,20 @@ export default function HardwareCockpit() {
               </div>
             )}
 
-            {/* Tab 3: Defense BOM Specifications */}
+            {/* Tab 3: Unit BOM Specifications */}
             {activeTab === 'bom' && (
               <div className="flex flex-col gap-2 font-mono text-xs">
                 <div className="p-2.5 rounded-xl bg-slate-900/60 border border-white/10 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Server className="w-4 h-4 text-zinc-300" />
                     <div>
-                      <div className="font-semibold text-slate-200 text-[11.5px]">Apple Silicon M5 Host</div>
-                      <div className="text-[9.5px] text-slate-400">Development Baseline Node</div>
+                      <div className="font-semibold text-slate-200 text-[11.5px]">Apple Silicon Dev Host</div>
+                      <div className="text-[9.5px] text-slate-400">Benchmark Workstation</div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-zinc-200 font-bold">24 FPS Real</span>
-                    <div className="text-[9px] text-emerald-400">0ms Dropped</div>
+                    <span className="text-zinc-200 font-bold">24+ FPS</span>
+                    <div className="text-[9px] text-emerald-400">ONNX Runtime</div>
                   </div>
                 </div>
 

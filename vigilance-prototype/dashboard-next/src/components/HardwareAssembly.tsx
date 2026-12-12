@@ -129,18 +129,19 @@ export default function HardwareAssembly() {
             const isSelected = selectedLayer === layer.id;
 
             return (
-              <div
+              <button
+                type="button"
                 key={layer.id}
                 onClick={() => setSelectedLayer(layer.id)}
                 className={cn(
-                  'p-3 rounded-lg border transition-all duration-200 cursor-pointer flex items-center justify-between group',
-                  isSelected ? layer.activeColor : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-800/40'
+                  'w-full text-left p-3 rounded-lg border transition-colors duration-200 cursor-pointer flex items-center justify-between group',
+                  isSelected ? layer.activeColor : 'bg-[#07090D] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.03]'
                 )}
               >
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      'w-8 h-8 rounded flex items-center justify-center border transition-transform group-hover:scale-105',
+                      'w-8 h-8 rounded flex items-center justify-center border transition-transform',
                       layer.color
                     )}
                   >
@@ -148,25 +149,25 @@ export default function HardwareAssembly() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-900 border border-slate-700 text-slate-300">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0D1017] border border-white/[0.08] text-zinc-300">
                         {layer.badge}
                       </span>
-                      <span className="text-xs font-bold text-slate-200">{layer.title}</span>
+                      <span className="text-xs font-bold text-zinc-200">{layer.title}</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">{layer.spec}</div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5">{layer.spec}</div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 text-right">
-                  <span className="text-xs font-bold text-amber-400">{layer.cost}</span>
+                  <span className="text-xs font-bold text-amber-400 tabular-nums">{layer.cost}</span>
                   <ChevronRight
                     className={cn(
-                      'w-3.5 h-3.5 text-slate-500 transition-transform',
+                      'w-3.5 h-3.5 text-zinc-500 transition-transform',
                       isSelected && 'rotate-90 text-amber-400'
                     )}
                   />
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

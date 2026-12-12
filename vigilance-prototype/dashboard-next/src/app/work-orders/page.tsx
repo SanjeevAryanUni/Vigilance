@@ -7,12 +7,11 @@ import KPICard from '@/components/KPICard';
 import SeverityBadge from '@/components/SeverityBadge';
 import RPIProgressBar from '@/components/RPIProgressBar';
 import StatusDropdown from '@/components/StatusDropdown';
-import AgentThoughtStream from '@/components/manus/AgentThoughtStream';
 import CommandPalette from '@/components/manus/CommandPalette';
 import DetailDrawer from '@/components/DetailDrawer';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { exportToCSV, formatDateTime } from '@/lib/utils';
-import { getApiBase } from '@/lib/api';
+import { getIrcCostEstimate, getSlaDetails } from '@/lib/irc';
 import { Cluster, ClusterStatus, Severity } from '@/types/vigilance';
 import {
   ClipboardList,
@@ -20,80 +19,14 @@ import {
   Search,
   CheckCircle2,
   Clock,
-  Wrench,
-  AlertTriangle,
   Filter,
   FileText,
   IndianRupee,
-  ShieldAlert,
+  Building2,
 } from 'lucide-react';
 
-function getIrcCostEstimate(defectType: string, detectionCount: number) {
-  const norm = (defectType || '').toUpperCase();
-  if (norm.includes('D40') || norm.includes('POTHOLE')) {
-    const areaM2 = Math.min(6.0, 1.2 * Math.max(1, detectionCount));
-    return {
-      rate: '₹4,500/m²',
-      areaStr: `${areaM2.toFixed(1)} m²`,
-      total: Math.round(areaM2 * 4500),
-      spec: 'IRC SP:20 Mastic Asphalt',
-    };
-  } else if (norm.includes('D20') || norm.includes('ALLIGATOR')) {
-    const areaM2 = Math.min(12.0, 2.5 * Math.max(1, detectionCount));
-    return {
-      rate: '₹1,800/m²',
-      areaStr: `${areaM2.toFixed(1)} m²`,
-      total: Math.round(areaM2 * 1800),
-      spec: 'IRC 82-2015 Slurry Seal',
-    };
-  } else {
-    const meters = Math.min(15.0, 3.0 * Math.max(1, detectionCount));
-    return {
-      rate: '₹650/m',
-      areaStr: `${meters.toFixed(1)} m`,
-      total: Math.round(meters * 650),
-      spec: 'IRC 82 Bitumen Sealing',
-    };
-  }
-}
-
-function getSlaStatus(cluster: any) {
-  if (cluster.status === 'resolved') {
-    return {
-      label: 'RESOLVED & VERIFIED',
-      isBreached: false,
-      color: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/80',
-    };
-  }
-  const created = new Date(cluster.created_at || Date.now()).getTime();
-  const now = Date.now();
-  const elapsedHours = (now - created) / (1000 * 60 * 60);
-  const slaTarget = cluster.sla_hours || 48;
-  const remaining = slaTarget - elapsedHours;
-
-  if (remaining <= 0) {
-    return {
-      label: `BREACHED (${Math.abs(Math.round(remaining))}h OVERDUE)`,
-      isBreached: true,
-      color: 'bg-red-950/90 text-red-300 border-red-600 animate-pulse font-bold',
-    };
-  } else if (remaining < 12) {
-    return {
-      label: `CRITICAL (${Math.round(remaining)}h REMAINING)`,
-      isBreached: false,
-      color: 'bg-amber-950/90 text-amber-300 border-amber-600 font-bold',
-    };
-  } else {
-    return {
-      label: `ACTIVE (${Math.round(remaining)}h REMAINING)`,
-      isBreached: false,
-      color: 'bg-zinc-800 text-zinc-200 border-zinc-600',
-    };
-  }
-}
-
 export default function WorkOrdersPage() {
-  const { stats, clusters, isConnected, backendAvailable, lastUpdated, refreshData, updateStatus, triggerDedup } =
+  const { stats, clusters, isConnected, backendAvailable, backendStatus, lastUpdated, refreshData, updateStatus, triggerDedup } =
     useDashboardData();
 
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -102,6 +35,11 @@ export default function WorkOrdersPage() {
   const [sortBy, setSortBy] = useState<'rpi' | 'passes' | 'date' | 'cost'>('rpi');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [selectedCluster, setSelectedCluster] = useState<Cluster | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Summary counts and IRC budget calculation
   const openCount = clusters.filter((c) => c.status === 'open').length;
@@ -147,7 +85,7 @@ export default function WorkOrdersPage() {
   const handleExportCSV = () => {
     const dataToExport = filteredClusters.map((c, i) => {
       const est = getIrcCostEstimate(c.dominant_type, c.detection_count);
-      const sla = getSlaStatus(c);
+      const sla = getSlaDetails(c);
       return {
         WorkOrderID: `WO-${c.id.toString().padStart(4, '0')}`,
         PriorityRank: i + 1,
@@ -179,18 +117,16 @@ export default function WorkOrdersPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#06080F] text-slate-100 font-sans select-none relative">
+    <div className="flex flex-col min-h-screen bg-[#07090D] text-zinc-100 font-sans relative pb-16 md:pb-0">
       <Header
         activeVehicles={stats.active_vehicles}
         isConnected={isConnected}
+        backendAvailable={backendAvailable}
+        backendStatus={backendStatus}
         onRefresh={refreshData}
         onTriggerDedup={triggerDedup}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
       />
-
-      <div className="px-4 lg:px-6 pt-2">
-        <AgentThoughtStream />
-      </div>
 
       <main className="flex-1 p-4 lg:p-6 flex flex-col gap-6 max-w-7xl mx-auto w-full">
         {/* Title & Action Bar */}
@@ -198,26 +134,28 @@ export default function WorkOrdersPage() {
           <div>
             <h1 className="text-xl font-bold font-mono tracking-tight flex items-center gap-2 text-white">
               <ClipboardList className="w-5 h-5 text-amber-400" />
-              <span>Municipal Work Orders & PWD Dispatch</span>
+              <span>Municipal Work Orders &amp; Dispatch Queue</span>
             </h1>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Automated road repair ticketing, IRC SP:20 cost estimation, contractor SLA enforcement & municipal triage
+            <p className="text-xs text-zinc-400 font-mono mt-0.5">
+              Road repair ticketing, indicative IRC SP:20 cost estimation, and SLA tracking ({assignedCount} assigned)
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
+              type="button"
               onClick={handleDownloadPDF}
-              className="flex items-center gap-1.5 bg-zinc-100 hover:bg-white text-zinc-950 px-3 py-2 rounded-lg text-xs font-mono font-bold transition shadow-xs"
-              title="Generate Official Indian Road Congress Audit PDF"
+              className="flex items-center gap-1.5 bg-zinc-100 hover:bg-white text-zinc-950 px-3 py-2 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer"
+              title="Open printable audit summary report"
             >
               <FileText className="w-3.5 h-3.5 text-zinc-900" />
-              <span>Official PWD Audit (PDF)</span>
+              <span>Audit Report (Print / PDF)</span>
             </button>
             <button
+              type="button"
               onClick={handleExportCSV}
-              className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-3 py-2 rounded-lg text-xs font-mono font-bold transition shadow"
+              className="flex items-center gap-1.5 bg-[#0D1017] hover:bg-white/[0.06] text-zinc-300 border border-white/[0.1] px-3 py-2 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-slate-400" />
+              <Download className="w-3.5 h-3.5 text-zinc-400" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -228,41 +166,34 @@ export default function WorkOrdersPage() {
           <KPICard
             title="Total Work Orders"
             value={clusters.length}
-            subtitle="Deduplicated Hazard Clusters"
+            subtitle="Deduplicated hazard clusters"
             icon={ClipboardList}
-            colorClass="text-slate-100"
+            colorClass="text-zinc-100"
             spotlightColor="zinc"
-            sparklineData={[8, 10, 12, 14, 13, 15, 16]}
           />
           <KPICard
-            title="Remediation Budget"
+            title="Indicative Budget"
             value={`₹${(totalIrcBudget / 100000).toFixed(2)}L`}
-            subtitle="IRC SP:20 / 82-2015 Cost Norms"
+            subtitle="IRC SP:20 / 82-2015 norms"
             icon={IndianRupee}
             colorClass="text-amber-400"
             spotlightColor="amber"
-            badgeText="PWD EST."
-            sparklineData={[12, 14, 13, 17, 18, 21, 20]}
           />
           <KPICard
             title="Open / Unassigned"
             value={openCount}
-            subtitle="Requires Contractor Triage"
+            subtitle="Requires triage dispatch"
             icon={Clock}
-            colorClass="text-red-400"
+            colorClass="text-rose-400"
             spotlightColor="red"
-            badgeText="URGENT"
-            sparklineData={[3, 5, 4, 6, 5, 7, 7]}
           />
           <KPICard
             title="Resolved & Verified"
             value={resolvedCount}
-            subtitle="Closed via Re-inspection"
+            subtitle="Closed post-inspection"
             icon={CheckCircle2}
             colorClass="text-emerald-400"
             spotlightColor="emerald"
-            badgeText="CLOSED"
-            sparklineData={[1, 2, 2, 3, 3, 4, 4]}
           />
         </div>
 
@@ -351,71 +282,73 @@ export default function WorkOrdersPage() {
         </div>
 
         {/* Work Orders Master Table */}
-        <div className="glass-obsidian rounded-xl overflow-hidden shadow-2xl">
+        <div className="bg-[#0D1017]/90 border border-white/[0.08] rounded-xl overflow-hidden shadow-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
+              <caption className="sr-only">Prioritized road maintenance work orders</caption>
               <thead>
-                <tr className="border-b border-slate-800/80 bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-4 font-semibold">Order ID</th>
-                  <th className="py-3 px-4 font-semibold">Corridor Location</th>
-                  <th className="py-3 px-4 font-semibold">Hazard Type</th>
-                  <th className="py-3 px-4 font-semibold">Severity</th>
-                  <th className="py-3 px-4 font-semibold">RPI Score</th>
-                  <th className="py-3 px-4 font-semibold">Est. Repair Cost</th>
-                  <th className="py-3 px-4 font-semibold">Contractor & SLA Status</th>
-                  <th className="py-3 px-4 font-semibold">Nearest POI</th>
-                  <th className="py-3 px-4 font-semibold">Created</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action Status</th>
+                <tr className="border-b border-white/[0.08] bg-[#07090D] text-zinc-400 text-[11px] uppercase tracking-wider">
+                  <th scope="col" className="py-3 px-4 font-semibold">Order ID</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Corridor Location</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Hazard Type</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Severity</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">RPI Score</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Est. Repair Cost</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Contractor &amp; SLA</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Nearest POI</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Created</th>
+                  <th scope="col" className="py-3 px-4 font-semibold text-right">Action Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/40">
+              <tbody className="divide-y divide-white/[0.05]">
                 {filteredClusters.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-8 text-center text-slate-500">
+                    <td colSpan={10} className="py-8 text-center text-zinc-500">
                       No municipal work orders matching the selected filters.
                     </td>
                   </tr>
                 ) : (
                   filteredClusters.map((cluster) => {
                     const est = getIrcCostEstimate(cluster.dominant_type, cluster.detection_count);
-                    const sla = getSlaStatus(cluster);
+                    const sla = getSlaDetails(cluster);
 
                     return (
                       <tr
                         key={cluster.id}
                         onClick={() => setSelectedCluster(cluster)}
-                        className="hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                        className="hover:bg-white/[0.03] transition-colors cursor-pointer group"
                       >
-                        <td className="py-3.5 px-4 font-bold text-amber-400 group-hover:underline">
+                        <td className="py-3.5 px-4 font-bold text-amber-400 group-hover:underline tabular-nums whitespace-nowrap">
                           WO-{cluster.id.toString().padStart(4, '0')}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-semibold text-slate-200">{cluster.road_name}</div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="font-semibold text-zinc-200">{cluster.road_name}</div>
+                          <div className="text-[10px] text-zinc-500 tabular-nums">
                             {cluster.centroid_lat.toFixed(4)}°N, {cluster.centroid_lon.toFixed(4)}°E
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 font-semibold text-slate-300">
+                        <td className="py-3.5 px-4 font-semibold text-zinc-300">
                           {cluster.dominant_type}
                         </td>
                         <td className="py-3.5 px-4">
-                          <SeverityBadge severity={cluster.max_severity as Severity} />
+                          <SeverityBadge severity={cluster.max_severity as Severity} showDot={false} />
                         </td>
                         <td className="py-3.5 px-4 w-32">
                           <RPIProgressBar score={cluster.rpi_score} showLabel />
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-emerald-400">₹{est.total.toLocaleString('en-IN')}</div>
-                          <div className="text-[9px] text-slate-400">{est.spec}</div>
+                          <div className="font-bold text-emerald-400 tabular-nums">₹{est.total.toLocaleString('en-IN')}</div>
+                          <div className="text-[9px] text-zinc-400">{est.spec}</div>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-1.5 font-semibold text-slate-200">
-                              <span>🏗️ {cluster.contractor_name || 'L&T Highways Infra Ltd'}</span>
+                            <div className="flex items-center gap-1.5 font-semibold text-zinc-200">
+                              <Building2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                              <span>{cluster.contractor_name || 'Zone Maintenance Unit'}</span>
                             </div>
                             <div className="flex items-center gap-1.5 text-[9px]">
-                              <span className={`px-2 py-0.5 rounded border text-[9px] ${sla.color}`}>
-                                {sla.label}
+                              <span className={`px-2 py-0.5 rounded border text-[9px] whitespace-nowrap ${sla.color}`}>
+                                {mounted ? sla.label : 'ACTIVE SLA'}
                               </span>
                             </div>
                           </div>
@@ -430,8 +363,8 @@ export default function WorkOrdersPage() {
                             <span className="text-slate-600">—</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-[10px] text-slate-400 whitespace-nowrap">
-                          {formatDateTime(cluster.created_at)}
+                        <td className="py-3.5 px-4 text-[10px] text-slate-400 whitespace-nowrap tabular-nums">
+                          {mounted ? formatDateTime(cluster.created_at) : '—'}
                         </td>
                         <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                           <StatusDropdown

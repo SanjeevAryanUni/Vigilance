@@ -8,163 +8,104 @@ export const getApiBase = (): string => {
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
   }
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    return 'http://localhost:8000';
-  }
   return '';
 };
 
 export const API_BASE = getApiBase();
 
 export const getAuthHeaders = (): Record<string, string> => {
-  const key = (typeof window !== 'undefined' ? localStorage.getItem('vigilance_api_key') : null) || process.env.NEXT_PUBLIC_API_KEY || 'vigilance_sih_2026';
+  const key =
+    (typeof window !== 'undefined' ? localStorage.getItem('vigilance_api_key') : null) ||
+    process.env.NEXT_PUBLIC_API_KEY ||
+    'vigilance_sih_2026';
   return key ? { 'X-API-Key': key } : {};
 };
 
-export async function getHealth(): Promise<{ status: string; service: string; timestamp: string } | null> {
+export interface HealthResponse {
+  status: string;
+  service: string;
+  timestamp: string;
+  backend_connected?: boolean;
+  mode?: 'fastapi' | 'demo-store' | string;
+}
+
+/**
+ * Fetches JSON from an explicit custom backend base URL if configured, and falls back
+ * transparently to the relative Next.js Route Handler (/api/...) if unavailable.
+ */
+async function fetchApiJson<T>(path: string, init: RequestInit = {}): Promise<T | null> {
   const base = getApiBase();
-  const url = base ? `${base}/api/health` : '/api/health';
+  const options: RequestInit = { cache: 'no-store', ...init };
+
+  if (base) {
+    try {
+      const res = await fetch(`${base}${path}`, options);
+      if (res.ok) return (await res.json()) as T;
+    } catch {
+      // Fall through to local Next.js API route
+    }
+  }
+
   try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) return await res.json();
-    if (base) {
-      const fb = await fetch('/api/health', { cache: 'no-store' });
-      if (fb.ok) return await fb.json();
-    }
-    return null;
-  } catch (err) {
-    if (base) {
-      try {
-        const fb = await fetch('/api/health', { cache: 'no-store' });
-        if (fb.ok) return await fb.json();
-      } catch {}
-    }
+    const res = await fetch(path, options);
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
     return null;
   }
+}
+
+export async function getHealth(): Promise<HealthResponse | null> {
+  return fetchApiJson<HealthResponse>('/api/health');
 }
 
 export async function getStats(): Promise<DashboardStats | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/stats` : '/api/stats';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) return await res.json();
-    if (base) {
-      const fb = await fetch('/api/stats', { cache: 'no-store' });
-      if (fb.ok) return await fb.json();
-    }
-    return null;
-  } catch (err) {
-    if (base) {
-      try {
-        const fb = await fetch('/api/stats', { cache: 'no-store' });
-        if (fb.ok) return await fb.json();
-      } catch {}
-    }
-    return null;
-  }
+  return fetchApiJson<DashboardStats>('/api/stats');
 }
 
 export async function getDetections(limit = 50): Promise<Detection[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/detections?limit=${limit}` : `/api/detections?limit=${limit}`;
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) return await res.json();
-    if (base) {
-      const fb = await fetch(`/api/detections?limit=${limit}`, { cache: 'no-store' });
-      if (fb.ok) return await fb.json();
-    }
-    return null;
-  } catch (err) {
-    if (base) {
-      try {
-        const fb = await fetch(`/api/detections?limit=${limit}`, { cache: 'no-store' });
-        if (fb.ok) return await fb.json();
-      } catch {}
-    }
-    return null;
-  }
+  return fetchApiJson<Detection[]>(`/api/detections?limit=${limit}`);
 }
 
 export async function getClusters(): Promise<Cluster[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/clusters` : '/api/clusters';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) return await res.json();
-    if (base) {
-      const fb = await fetch('/api/clusters', { cache: 'no-store' });
-      if (fb.ok) return await fb.json();
-    }
-    return null;
-  } catch (err) {
-    if (base) {
-      try {
-        const fb = await fetch('/api/clusters', { cache: 'no-store' });
-        if (fb.ok) return await fb.json();
-      } catch {}
-    }
-    return null;
-  }
+  return fetchApiJson<Cluster[]>('/api/clusters');
 }
 
 export async function updateClusterStatus(clusterId: number, status: ClusterStatus): Promise<boolean> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/clusters/${clusterId}/status?status=${status}` : `/api/clusters/${clusterId}/status?status=${status}`;
-  try {
-    const res = await fetch(url, {
+  const res = await fetchApiJson<{ status?: string }>(
+    `/api/clusters/${clusterId}/status?status=${status}`,
+    {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...getAuthHeaders(),
       },
       body: JSON.stringify({ status }),
-    });
-    return res.ok;
-  } catch (err) {
-    console.error('Failed to update cluster status:', err);
-    return false;
-  }
+    }
+  );
+  return res !== null;
 }
 
 export async function triggerDedup(): Promise<{ status: string; clusters_updated: number } | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/trigger-dedup` : '/api/trigger-dedup';
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders(),
-      },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    console.error('Trigger dedup error:', err);
-    return null;
-  }
+  return fetchApiJson<{ status: string; clusters_updated: number }>('/api/trigger-dedup', {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
 }
 
 export async function createDetection(data: Partial<Detection>): Promise<Detection | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/detections` : '/api/detections';
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(),
-      },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.data || json;
-  } catch (err) {
-    console.error('Create detection error:', err);
-    return null;
-  }
+  const json = await fetchApiJson<{ data?: Detection } | Detection>('/api/detections', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+  if (!json) return null;
+  return (json as { data?: Detection }).data || (json as Detection);
 }
 
 export async function getTrafficStats(): Promise<{
@@ -177,80 +118,41 @@ export async function getTrafficStats(): Promise<{
   avg_speed_kmh?: number;
   active_monitors?: number;
 } | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/traffic/stats` : '/api/traffic/stats';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return {
-      vehicles_today: data.vehicles_today ?? data.vehicles_24h ?? 0,
-      pedestrians_today: data.pedestrians_today ?? data.pedestrians_24h ?? 0,
-      average_density: data.average_density ?? 'moderate',
-      total_observations: data.total_observations ?? data.vehicles_24h ?? 0,
-      vehicles_24h: data.vehicles_24h ?? data.vehicles_today ?? 0,
-      pedestrians_24h: data.pedestrians_24h ?? data.pedestrians_today ?? 0,
-      avg_speed_kmh: data.avg_speed_kmh ?? 38.5,
-      active_monitors: data.active_monitors ?? 5,
-    };
-  } catch (err) {
-    return null;
-  }
+  const data = await fetchApiJson<Record<string, any>>('/api/traffic/stats');
+  if (!data) return null;
+  return {
+    vehicles_today: data.vehicles_today ?? data.vehicles_24h ?? 0,
+    pedestrians_today: data.pedestrians_today ?? data.pedestrians_24h ?? 0,
+    average_density: data.average_density ?? 'moderate',
+    total_observations: data.total_observations ?? data.vehicles_24h ?? 0,
+    vehicles_24h: data.vehicles_24h ?? data.vehicles_today ?? 0,
+    pedestrians_24h: data.pedestrians_24h ?? data.pedestrians_today ?? 0,
+    avg_speed_kmh: data.avg_speed_kmh ?? 38.5,
+    active_monitors: data.active_monitors ?? 5,
+  };
 }
 
 export async function getCongestion(): Promise<any[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/congestion` : '/api/congestion';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any[]>('/api/congestion');
 }
 
 export async function getCongestionHeatmap(): Promise<any[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/heatmap/congestion` : '/api/heatmap/congestion';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any[]>('/api/heatmap/congestion');
 }
 
 export async function getIncidents(): Promise<any[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/incidents` : '/api/incidents';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any[]>('/api/incidents');
 }
 
 export async function reportIncident(data: any): Promise<any | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/incidents` : '/api/incidents';
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(),
-      },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any>('/api/incidents', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
 }
 
 export async function createIncident(data: {
@@ -273,55 +175,23 @@ export async function getOdMatrix(): Promise<{
   stops: string[];
   total_trips: number;
 } | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/analytics/od-matrix` : '/api/analytics/od-matrix';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson('/api/analytics/od-matrix');
 }
 
 export async function getRouteDelays(): Promise<any[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/analytics/delays` : '/api/analytics/delays';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any[]>('/api/analytics/delays');
 }
 
 export async function getFleetPositions(): Promise<any[] | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/fleet/positions` : '/api/fleet/positions';
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any[]>('/api/fleet/positions');
 }
 
 export async function ingestTraffic(data: any): Promise<any | null> {
-  const base = getApiBase();
-  const url = base ? `${base}/api/traffic` : '/api/traffic';
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
+  return fetchApiJson<any>('/api/traffic', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
 }
 
 export async function createTrafficObservation(data: {
@@ -337,4 +207,3 @@ export async function createTrafficObservation(data: {
   const res = await ingestTraffic(data);
   return res !== null;
 }
-

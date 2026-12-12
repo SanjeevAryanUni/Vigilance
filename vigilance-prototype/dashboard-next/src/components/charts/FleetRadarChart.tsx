@@ -18,6 +18,7 @@ export default function FleetRadarChart({ className, vehicleId = 'BUS-TN01-1042'
       background: 'transparent',
       toolbar: { show: false },
       fontFamily: 'monospace',
+      offsetY: -4,
     },
     colors: ['#f59e0b', '#71717a'],
     stroke: {
@@ -32,12 +33,12 @@ export default function FleetRadarChart({ className, vehicleId = 'BUS-TN01-1042'
     },
     xaxis: {
       categories: [
-        'NPU FPS (INT8)',
-        'Optics Clarity (WDR)',
-        'GNSS HDOP Precision',
-        '4G RSSI Signal',
-        'eMMC Flash Endurance',
-        'Thermal Headroom',
+        'NPU FPS',
+        'Optics WDR',
+        'GNSS Fix',
+        '4G RSSI',
+        'eMMC I/O',
+        'Thermal',
       ],
       labels: {
         style: {
@@ -53,6 +54,7 @@ export default function FleetRadarChart({ className, vehicleId = 'BUS-TN01-1042'
     },
     plotOptions: {
       radar: {
+        size: 88,
         polygons: {
           strokeColors: 'rgba(51, 65, 85, 0.5)',
           connectorColors: 'rgba(51, 65, 85, 0.5)',

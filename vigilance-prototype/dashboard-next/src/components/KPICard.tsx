@@ -68,12 +68,11 @@ export default function KPICard({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ scale: 1.02, y: -3, transition: { type: 'spring', stiffness: 400, damping: 25 } }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
       className={cn(
-        'relative overflow-hidden p-3.5 rounded-2xl glass-obsidian flex flex-col justify-between transition-colors duration-200 group',
+        'relative overflow-hidden p-3.5 rounded-xl bg-[#0D1017]/90 border border-white/[0.08] flex flex-col justify-between transition-colors duration-200 group shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]',
         SPOTLIGHT_BORDER_MAP[spotlightColor] || 'hover:border-white/20'
       )}
     >
@@ -112,13 +111,15 @@ export default function KPICard({
         )}
       </div>
 
-      {/* Micro Vector Sparkline */}
-      <div className="mt-1.5 -mb-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
-        <KPISparkline
-          data={sparkline}
-          color={SPARKLINE_COLOR_MAP[spotlightColor] || '#a1a1aa'}
-        />
-      </div>
+      {/* Micro Vector Sparkline (rendered only when explicit series data is provided) */}
+      {sparklineData && sparklineData.length > 1 && (
+        <div className="mt-1.5 -mb-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
+          <KPISparkline
+            data={sparkline}
+            color={SPARKLINE_COLOR_MAP[spotlightColor] || '#a1a1aa'}
+          />
+        </div>
+      )}
 
       {/* Subtitle */}
       {subtitle && (

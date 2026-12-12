@@ -1,6 +1,8 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, CheckCircle, Wifi, WifiOff } from 'lucide-react';
+import { Radio, Wifi, WifiOff } from 'lucide-react';
 
 interface ConnectionStatusProps {
   isConnected: boolean;
@@ -15,40 +17,46 @@ export default function ConnectionStatus({
   lastUpdated,
   className,
 }: ConnectionStatusProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
-    <div className={cn('flex items-center justify-between px-4 py-1.5 bg-slate-950 border-t border-slate-800 text-[11px] font-mono text-slate-400 select-none', className)}>
-      <div className="flex items-center gap-3">
-        {/* Backend & WS Indicator */}
-        <div className="flex items-center gap-1.5">
+    <footer
+      aria-label="Telemetry Status"
+      className={cn(
+        'flex items-center justify-between px-4 py-1.5 bg-[#07090D] border-t border-white/[0.08] text-[11px] font-mono text-zinc-400',
+        className
+      )}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 truncate">
           {isConnected ? (
-            <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+            <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          ) : backendAvailable === false ? (
+            <Radio className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           ) : (
-            <WifiOff className="w-3.5 h-3.5 text-amber-400" />
+            <WifiOff className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           )}
-          <span>
+          <span className="truncate">
             {isConnected
-              ? 'Broker Sync: Active (WebSocket 101)'
+              ? 'Live Broker Sync (WebSocket 101)'
               : backendAvailable === false
-              ? 'Local Edge Demo Mode (Resilient Stream)'
-              : 'Syncing Broker...'}
+              ? 'Interactive Demo Store (Next.js Serverless Runtime)'
+              : 'Checking Backend Telemetry…'}
           </span>
         </div>
-
-        {backendAvailable === false && (
-          <div className="hidden sm:flex items-center gap-1 text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/60 text-[10px]">
-            <AlertTriangle className="w-3 h-3" />
-            <span>Cloud Preview Mode (Stand-alone Dataset Active)</span>
-          </div>
-        )}
       </div>
 
-      <div className="flex items-center gap-3">
-        <span>Datum: EPSG:4326 • 15m DBSCAN Radius</span>
-        <span className="hidden md:inline text-slate-600">|</span>
-        <span className="hidden md:inline">
-          Updated: {lastUpdated.toLocaleTimeString()}
+      <div className="flex items-center gap-3 shrink-0 tabular-nums">
+        <span className="hidden sm:inline text-zinc-500">EPSG:4326 • 15m Haversine Dedup</span>
+        <span className="hidden md:inline text-zinc-700">|</span>
+        <span className="text-zinc-300">
+          Updated {mounted ? lastUpdated.toLocaleTimeString([], { hour12: false }) : '--:--:--'}
         </span>
       </div>
-    </div>
+    </footer>
   );
 }

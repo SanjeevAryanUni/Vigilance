@@ -3,12 +3,21 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ShieldAlert, Radio, RefreshCw, Cpu, Activity, LayoutDashboard, BarChart3, Truck, ClipboardList, Search, Smartphone, FileText } from 'lucide-react';
+import {
+  ShieldAlert,
+  LayoutDashboard,
+  BarChart3,
+  Truck,
+  ClipboardList,
+  Smartphone,
+  RefreshCw,
+  Layers,
+  Search,
+  FileText,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BackendConnectionStatus } from '@/hooks/useDashboardData';
-import { getApiBase } from '@/lib/api';
-import CitySelector from './CitySelector';
+import CitySelector from '@/components/CitySelector';
+import type { BackendConnectionStatus } from '@/hooks/useDashboardData';
 
 interface HeaderProps {
   activeVehicles?: number;
@@ -16,34 +25,12 @@ interface HeaderProps {
   backendAvailable?: boolean | null;
   backendStatus?: BackendConnectionStatus;
   onRefresh?: () => void;
-  onTriggerDedup?: () => Promise<any>;
+  onTriggerDedup?: () => void;
   onOpenCommandPalette?: () => void;
   onCityChange?: (city: any) => void;
 }
 
-function LiveUTCClock() {
-  const [currentTime, setCurrentTime] = useState<string>('');
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(now.toUTCString().slice(17, 25) + ' UTC');
-    };
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <div className="hidden lg:flex items-center gap-1 bg-white/[0.03] border border-white/10 px-2 py-1 rounded-lg text-[10.5px] text-slate-400 font-mono backdrop-blur-md">
-      <Activity className="w-3 h-3 text-slate-500" />
-      <span>{currentTime || 'SYNCING...'}</span>
-    </div>
-  );
-}
-
 export default function Header({
-  activeVehicles = 5,
   isConnected = false,
   backendAvailable = null,
   backendStatus = 'unreachable',
@@ -55,7 +42,6 @@ export default function Header({
   const pathname = usePathname();
   const [isDeduping, setIsDeduping] = useState(false);
 
-  // Global keyboard shortcut for Command Palette (Cmd+K / Ctrl+K)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -73,50 +59,46 @@ export default function Header({
     try {
       await onTriggerDedup();
     } finally {
-      setTimeout(() => setIsDeduping(false), 800);
+      setTimeout(() => setIsDeduping(false), 600);
     }
   };
 
   const navLinks = [
-    { href: '/', label: 'Command Center', icon: LayoutDashboard },
+    { href: '/', label: 'Overview', icon: LayoutDashboard },
     { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-    { href: '/fleet', label: 'Fleet Nodes', icon: Truck },
+    { href: '/fleet', label: 'Fleet', icon: Truck },
     { href: '/work-orders', label: 'Work Orders', icon: ClipboardList },
-    { href: '/capture', label: 'Mobile Dashcam', icon: Smartphone },
+    { href: '/capture', label: 'Dashcam', icon: Smartphone },
   ];
 
   const isLive = backendAvailable === true || isConnected;
-  const isColdStarting = backendStatus === 'cold-starting';
+  const isColdStarting = !isLive && backendStatus === 'cold-starting';
 
   return (
-    <header className="h-14 bg-slate-950/75 backdrop-blur-2xl border-b border-white/10 px-3 lg:px-5 flex items-center justify-between z-30 select-none shrink-0 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
-      {/* Brand & Badge */}
-      <div className="flex items-center gap-3.5">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <motion.div
-            whileHover={{ scale: 1.05, rotate: 1 }}
-            whileTap={{ scale: 0.95 }}
-            className="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-100 border border-zinc-700/80 shadow-[0_0_15px_rgba(255,255,255,0.05)] transition-all"
-          >
+    <header className="sticky top-0 z-40 h-14 border-b border-white/[0.08] bg-[#07090D]/90 backdrop-blur-xl px-3 sm:px-5 flex items-center justify-between gap-3">
+      {/* Left: Brand Identity */}
+      <div className="flex items-center gap-3 min-w-0 shrink-0">
+        <Link href="/" className="flex items-center gap-2.5 group focus:outline-none">
+          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center group-hover:border-amber-400/60 transition-colors">
             <ShieldAlert className="w-4 h-4 text-amber-400" />
-          </motion.div>
-          <div>
+          </div>
+          <div className="flex flex-col leading-none">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm tracking-wider text-zinc-100 font-sans">
+              <span className="text-sm font-bold tracking-tight text-zinc-100">
                 VIGILANCE
               </span>
-              <span className="bg-amber-500/10 text-amber-400 text-[10px] font-mono px-1.5 py-0.5 rounded border border-amber-500/20 font-semibold tracking-wide">
-                SIH26124 • BEL
+              <span className="hidden sm:inline-flex text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-zinc-400 border border-white/[0.08]">
+                SIH26124
               </span>
             </div>
-            <p className="text-[9.5px] text-zinc-400 font-sans hidden sm:block">
-              Urban Road Intelligence & Maintenance Dispatch
-            </p>
+            <span className="hidden lg:block text-[10px] text-zinc-500 tracking-wide mt-0.5">
+              Urban Road Telemetry
+            </span>
           </div>
         </Link>
 
-        {/* Navigation Tabs with Animated Layout Indicator */}
-        <nav className="hidden md:flex items-center gap-1 ml-3 pl-3 border-l border-white/10 relative">
+        {/* Primary Navigation */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-0.5 bg-white/[0.03] border border-white/[0.07] p-1 rounded-lg ml-2">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = pathname === link.href;
@@ -124,21 +106,15 @@ export default function Header({
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors z-10',
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap',
                   isActive
-                    ? 'text-zinc-100 font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                    ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-xs'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05]'
                 )}
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeNavTab"
-                    className="absolute inset-0 rounded-lg bg-white/[0.08] border border-white/15 shadow-xs z-[-1]"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                  />
-                )}
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{link.label}</span>
               </Link>
             );
@@ -146,119 +122,97 @@ export default function Header({
         </nav>
       </div>
 
-      {/* Action / Telemetry Status Indicators */}
-      <div className="flex items-center gap-2">
-        {/* Command Palette Trigger Button */}
+      {/* Right: Operational Controls */}
+      <div className="flex items-center gap-2 shrink-0">
+        {/* Accurate Telemetry Mode Pill */}
+        <div
+          className={cn(
+            'hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono whitespace-nowrap',
+            isLive
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : isColdStarting
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+              : 'bg-white/[0.04] border-white/[0.08] text-zinc-300'
+          )}
+          title={
+            isLive
+              ? 'Connected to live FastAPI + PostGIS backend'
+              : isColdStarting
+              ? 'Attempting connection to configured backend'
+              : 'Running standalone interactive demo telemetry (Next.js runtime)'
+          }
+        >
+          <span
+            className={cn(
+              'w-1.5 h-1.5 rounded-full shrink-0',
+              isLive ? 'bg-emerald-400' : isColdStarting ? 'bg-amber-400' : 'bg-amber-400'
+            )}
+          />
+          <span>
+            {isLive ? 'Live PostGIS' : isColdStarting ? 'Connecting…' : 'Interactive Demo'}
+          </span>
+        </div>
+
+        {/* City Selector */}
+        <CitySelector onCityChange={onCityChange} />
+
+        {/* Command Palette Trigger */}
         {onOpenCommandPalette && (
           <button
+            type="button"
             onClick={onOpenCommandPalette}
-            className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-slate-100 border border-white/10 hover:border-white/20 transition-all text-xs font-mono backdrop-blur-md shadow-xs"
-            title="Open Command Palette (Cmd+K)"
+            className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-xs text-zinc-300 transition-colors cursor-pointer"
+            title="Command Palette (Cmd+K)"
+            aria-label="Open Command Palette"
           >
-            <Search className="w-3.5 h-3.5 text-slate-400" />
-            <span className="hidden xl:inline text-[11px]">Command Palette</span>
-            <kbd className="hidden sm:inline text-[10px] bg-slate-900/80 text-slate-400 px-1 py-0.5 rounded border border-white/10 font-mono">
+            <Search className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="hidden lg:inline text-zinc-300">Search</span>
+            <kbd className="text-[10px] font-mono bg-white/[0.06] px-1.5 py-0.5 rounded text-zinc-400 border border-white/[0.08]">
               ⌘K
             </kbd>
           </button>
         )}
 
-        {/* Mobile Direct Dashcam Button */}
-        <Link
-          href="/capture"
-          className="md:hidden flex items-center gap-1.5 bg-zinc-100 hover:bg-white text-zinc-950 text-[11px] font-sans font-bold px-2.5 py-1 rounded-lg border border-zinc-200 shadow-xs active:scale-95 transition"
-        >
-          <Smartphone className="w-3.5 h-3.5" />
-          <span>Dashcam</span>
-        </Link>
-
-        {/* Live Backend / Demo Status Badge */}
-        <div
-          className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono border backdrop-blur-md transition-all shadow-xs',
-            isLive
-              ? 'bg-emerald-950/50 border-emerald-600/40 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
-              : isColdStarting
-              ? 'bg-amber-950/50 border-amber-500/50 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.25)] animate-pulse'
-              : 'bg-zinc-900/80 border-zinc-700/60 text-zinc-300 shadow-xs'
-          )}
-          title={
-            isLive
-              ? 'Connected to live Supabase PostgreSQL 17 + PostGIS 3.3 stream'
-              : isColdStarting
-              ? 'Backend service is waking up from idle state'
-              : 'Operating in Offline Reference Benchmark mode'
-          }
-        >
-          <span
-            className={cn(
-              'w-2 h-2 rounded-full',
-              isLive
-                ? 'bg-emerald-400 animate-pulse'
-                : isColdStarting
-                ? 'bg-amber-400 animate-ping'
-                : 'bg-zinc-400'
-            )}
-          />
-          <span className="font-semibold tracking-wide">
-            {isLive ? '● LIVE POSTGIS STREAM' : isColdStarting ? '◐ WAKING BACKEND' : '○ HISTORICAL BENCHMARK'}
-          </span>
-        </div>
-
-        {/* PWD Municipal Audit PDF Export Button */}
+        {/* Audit Summary Report */}
         <a
           href="/api/reports/pwd-summary"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden xl:flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 hover:border-zinc-500 text-xs px-2.5 py-1 rounded-lg font-mono backdrop-blur-md transition-all shadow-xs active:scale-95"
-          title="Download Official PWD Municipal Audit Report (PDF)"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-xs font-medium text-zinc-200 transition-colors"
+          title="Open printable municipal audit report"
         >
           <FileText className="w-3.5 h-3.5 text-amber-400" />
-          <span>PWD Audit PDF</span>
+          <span className="hidden 2xl:inline">Audit Report</span>
         </a>
 
-        {/* Active Fleet Node Count */}
-        <div className="hidden sm:flex items-center gap-1.5 bg-white/[0.04] border border-white/10 px-2 py-1 rounded-lg text-xs text-slate-300 font-mono backdrop-blur-md">
-          <Radio className="w-3.5 h-3.5 text-amber-400" />
-          <span>{activeVehicles} Nodes</span>
+        {/* Action Icon Buttons */}
+        <div className="flex items-center gap-1">
+          {onTriggerDedup && (
+            <button
+              type="button"
+              onClick={handleDedupClick}
+              disabled={isDeduping}
+              className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-300 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              title="Run 15m Haversine spatial deduplication"
+              aria-label="Run 15-meter spatial deduplication"
+            >
+              <Layers className={cn('w-3.5 h-3.5 text-amber-400', isDeduping && 'animate-spin')} />
+            </button>
+          )}
+
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              title="Refresh telemetry"
+              aria-label="Refresh telemetry and cluster data"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
-
-        {/* UTC Clock */}
-        <LiveUTCClock />
-
-        {/* City Selector Dropdown */}
-        <CitySelector onCityChange={(city) => {
-          onCityChange?.(city);
-        }} />
-
-        {/* Trigger Dedup Button */}
-        {onTriggerDedup && (
-          <button
-            onClick={handleDedupClick}
-            disabled={isDeduping}
-            aria-busy={isDeduping}
-            aria-label="Trigger manual 15-meter spatial deduplication"
-            className="flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/10 hover:border-white/20 text-xs px-2.5 py-1 rounded-lg font-mono backdrop-blur-md transition-all disabled:opacity-50 active:scale-95"
-            title="Trigger manual 15m DBSCAN spatial deduplication"
-          >
-            <Cpu className={cn('w-3.5 h-3.5 text-zinc-400', isDeduping && 'animate-spin')} />
-            <span className="hidden sm:inline">{isDeduping ? 'Deduping...' : 'Dedup'}</span>
-          </button>
-        )}
-
-        {/* Refresh Button */}
-        {onRefresh && (
-          <button
-            onClick={onRefresh}
-            aria-label="Refresh telemetry and cluster data"
-            className="p-1 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-slate-100 border border-white/10 hover:border-white/20 rounded-lg text-xs backdrop-blur-md transition active:scale-95"
-            title="Refresh dashboard data"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
-        )}
       </div>
     </header>
-
   );
 }

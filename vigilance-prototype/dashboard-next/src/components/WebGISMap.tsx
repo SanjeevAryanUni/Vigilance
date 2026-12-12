@@ -204,23 +204,19 @@ export const MAP_STYLES: Record<string, { label: string; style: maplibregl.Style
     },
   },
   cartoDark: {
-    label: '🌑 Carto Dark Matter',
+    label: '🛣️ World Street (ESRI)',
     style: {
       version: 8,
       sources: {
-        'carto-dark': {
+        'esri-street': {
           type: 'raster',
-          tiles: [
-            'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-            'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-            'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-          ],
+          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
           tileSize: 256,
-          attribution: '© CARTO, © OpenStreetMap',
+          attribution: '© Esri, HERE, Garmin, OpenStreetMap',
         },
       },
       layers: [
-        { id: 'carto-dark-layer', type: 'raster', source: 'carto-dark', minzoom: 0, maxzoom: 20 },
+        { id: 'esri-street-layer', type: 'raster', source: 'esri-street', minzoom: 0, maxzoom: 19 },
       ],
     },
   },
@@ -531,6 +527,7 @@ export default function WebGISMap({
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    maplibregl.setWorkerUrl('/workers/maplibre-gl-worker.mjs');
     const initialStyleKey = MAP_STYLES[currentStyle] ? currentStyle : DEFAULT_STYLE;
 
     const map = new maplibregl.Map({

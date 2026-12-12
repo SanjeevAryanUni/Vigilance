@@ -24,10 +24,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "VIGILANCE — WebGIS Urban Road Intelligence Platform (SIH 2026)",
-  description: "AI-Powered Mobile Urban Road Intelligence Platform Using Public Transport Fleet • Bharat Electronics Limited (BEL)",
+  description: "Edge AI municipal road distress telemetry, DBSCAN spatial deduplication, and WebGIS work-order triage built for Smart India Hackathon (SIH26124).",
   openGraph: {
     title: "VIGILANCE — WebGIS Urban Road Intelligence Platform",
-    description: "AI-Powered Mobile Urban Road Intelligence Platform Using Public Transport Fleet",
+    description: "Edge AI road distress detection, Haversine spatial clustering, and municipal triage built for SIH 2026.",
     type: "website",
   },
   manifest: "/manifest.webmanifest",

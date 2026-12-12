@@ -2,12 +2,10 @@ import { Cluster, DashboardStats, DefectType, Detection, POI, RoadHierarchy, Sev
 
 export const CHENNAI_CENTER: [number, number] = [80.2030, 13.0067]; // [lon, lat] - Guindy / Kathipara
 export const DEFAULT_ZOOM = 11.5;
-export const DEFAULT_PITCH = 30;
+export const DEFAULT_PITCH = 0;
 
 export const CARTO_DARK_TILES = [
-  'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-  'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+  'https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
 ];
 
 export const BHUVAN_SATELLITE_TILES = {

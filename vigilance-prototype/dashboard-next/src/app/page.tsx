@@ -5,11 +5,11 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import Header from '@/components/Header';
+import ConnectionStatus from '@/components/ConnectionStatus';
 import KPICard from '@/components/KPICard';
 import TelemetryFeed from '@/components/TelemetryFeed';
 import ClusterTable from '@/components/ClusterTable';
 import HardwareCockpit from '@/components/HardwareCockpit';
-import AgentThoughtStream from '@/components/manus/AgentThoughtStream';
 import CommandPalette from '@/components/manus/CommandPalette';
 import CorridorDistressSpline from '@/components/charts/CorridorDistressSpline';
 import RPIRadialGauge from '@/components/charts/RPIRadialGauge';
@@ -86,7 +86,7 @@ const MAP_LAYER_OPTIONS = [
   { key: 'esriTopo', label: 'Topography (ESRI)', badge: 'TOPO' },
   { key: 'bhuvanSatellite', label: 'Bhuvan ISRO (India)', badge: '🇮🇳' },
   { key: 'osmStandard', label: 'OpenStreetMap', badge: 'OSM' },
-  { key: 'cartoDark', label: 'Carto Dark Matter', badge: 'CARTO' },
+  { key: 'cartoDark', label: 'World Street (ESRI)', badge: 'STREET' },
   { key: 'humanitarian', label: 'Humanitarian OSM', badge: 'HOT' },
 ];
 
@@ -142,6 +142,18 @@ export default function CommandCenterPage() {
   const [showCockpitModal, setShowCockpitModal] = useState(false);
   const [showCameraGridModal, setShowCameraGridModal] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showExecutiveBrief) setShowExecutiveBrief(false);
+      if (showRPIModal) setShowRPIModal(false);
+      if (showCockpitModal) setShowCockpitModal(false);
+      if (showCameraGridModal) setShowCameraGridModal(false);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [showExecutiveBrief, showRPIModal, showCockpitModal, showCameraGridModal]);
   const [workstationMode, setWorkstationMode] = useState<WorkstationMode>('full-gis');
   const [activeMapStyle, setActiveMapStyle] = useState<string>('mapboxDark');
   const [showLayerDropdown, setShowLayerDropdown] = useState(false);
@@ -178,12 +190,7 @@ export default function CommandCenterPage() {
 
   return (
     <AnimatedLayout>
-      <div className="flex flex-col min-h-screen w-full bg-[#030712] text-slate-100 overflow-x-hidden font-sans select-none relative">
-        {/* Ambient Glowing Background Orbs (Diffuses through frosted glass panels) */}
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-amber-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-        <div className="absolute top-1/2 -right-40 w-96 h-96 bg-zinc-700/10 rounded-full blur-[140px] pointer-events-none z-0" />
-        <div className="absolute -bottom-40 left-1/3 w-96 h-96 bg-emerald-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-
+      <div className="flex flex-col min-h-screen xl:h-screen w-full bg-[#07090D] text-zinc-100 overflow-x-hidden xl:overflow-hidden font-sans relative">
       {/* 1. Master Header Bar */}
       <Header
         activeVehicles={stats.active_vehicles}
@@ -205,74 +212,44 @@ export default function CommandCenterPage() {
         }}
       />
 
-      {/* Fallback / Demo Data Warning Banner (when backend is cold/sleeping or unreachable) */}
-      {backendAvailable === false && (
-        <div className="bg-amber-950/40 backdrop-blur-xl border-b border-amber-500/30 px-4 py-1.5 flex flex-wrap items-center justify-between text-xs font-mono text-amber-200 z-30 shrink-0 gap-2 shadow-[0_4px_20px_rgba(245,158,11,0.15)]">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
-            <span className="font-bold text-amber-300">DEMO MODE (SYNTHETIC TELEMETRY ACTIVE):</span>
-            <span className="text-amber-200/90 text-[11px] hidden sm:inline">
-              Backend service is currently unreachable or sleeping (Render free-tier cold start). Serving cached dataset + client-side simulation.
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={refreshData}
-              className="px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-md text-[11px] font-semibold text-amber-100 cursor-pointer backdrop-blur-md transition shadow-xs"
-            >
-              🔄 Retry Connection
-            </button>
-            <button
-              onClick={() => setShowCommandPalette(true)}
-              className="px-2 py-0.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-md text-[11px] text-slate-300 cursor-pointer backdrop-blur-md transition shadow-xs"
-            >
-              ⚙️ Set Live API URL
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Mobile Tab Switcher Bar (visible only on mobile/tablet < xl) */}
-      <div className="xl:hidden flex items-center bg-slate-950/60 backdrop-blur-xl border-b border-white/10 px-3 py-1.5 shrink-0 z-20">
-        <div className="flex items-center gap-1 p-0.5 bg-slate-950/50 rounded-lg border border-white/10 text-xs font-mono w-full">
+      <div className="xl:hidden flex items-center bg-[#07090D] border-b border-white/[0.08] px-3 py-1.5 shrink-0 z-20">
+        <div className="flex items-center gap-1 p-0.5 bg-white/[0.03] rounded-lg border border-white/[0.08] text-xs font-mono w-full">
           <button
+            type="button"
             onClick={() => setMobileTab('map')}
             className={cn(
-              'flex-1 py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition font-semibold',
+              'flex-1 py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition font-semibold cursor-pointer',
               mobileTab === 'map'
-                ? 'bg-zinc-100 text-zinc-950 font-bold shadow-xs border border-zinc-200'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-zinc-100 text-zinc-950 font-bold'
+                : 'text-zinc-400 hover:text-zinc-200'
             )}
           >
             <MapPin className="w-3.5 h-3.5" />
-            <span>GIS Map & Cockpit</span>
+            <span>GIS Map &amp; Cockpit</span>
           </button>
           <button
+            type="button"
             onClick={() => setMobileTab('telemetry')}
             className={cn(
-              'flex-1 py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition font-semibold',
+              'flex-1 py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition font-semibold cursor-pointer',
               mobileTab === 'telemetry'
-                ? 'bg-zinc-100 text-zinc-950 font-bold shadow-xs border border-zinc-200'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-zinc-100 text-zinc-950 font-bold'
+                : 'text-zinc-400 hover:text-zinc-200'
             )}
           >
             <Activity className="w-3.5 h-3.5" />
-            <span>Queue & Stats</span>
+            <span>Queue &amp; Stats</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Perception Audit Log Stream Ticker */}
-      <div className="px-3 pt-2 shrink-0 z-10">
-        <AgentThoughtStream />
-      </div>
-
-      {/* 3. Main Workstation Grid — scrollable two-column layout */}
-      <div className="flex flex-col xl:flex-row gap-3 p-3 z-10">
+      {/* 2. Main Workstation Grid — viewport-locked two-column layout on desktop */}
+      <div className="flex-1 min-h-0 flex flex-col xl:flex-row gap-3 p-3 z-10 overflow-hidden">
         {/* Left Sidebar: Executive KPIs + Tabbed Operations / Analytics */}
         <aside
           className={cn(
-            'w-full xl:w-[430px] flex flex-col gap-2.5 shrink-0',
+            'w-full xl:w-[410px] 2xl:w-[430px] flex flex-col gap-2.5 shrink-0 xl:h-full xl:min-h-0',
             mobileTab !== 'telemetry' && 'hidden xl:flex'
           )}
         >
@@ -281,84 +258,76 @@ export default function CommandCenterPage() {
             <KPICard
               title="Total Ingests"
               value={stats.total_detections}
-              subtitle="Continuous Fleet Perception"
+              subtitle="Fleet detections logged"
               icon={Activity}
-              colorClass="text-slate-100"
+              colorClass="text-zinc-100"
               spotlightColor="zinc"
-              badgeText={stats.is_seed ? "DEMO SEED" : "LIVE 5Hz"}
-              sparklineData={[15, 22, 18, 32, 28, 45, 52]}
             />
             <KPICard
               title="DBSCAN Clusters"
               value={stats.deduplicated_clusters}
-              subtitle="15m Spatial Deduplication"
+              subtitle="15m spatial consensus"
               icon={Layers}
               colorClass="text-amber-400"
               spotlightColor="amber"
-              badgeText="15m EPS"
-              sparklineData={[4, 6, 5, 8, 9, 12, 14]}
             />
             <KPICard
               title="Critical Hazards"
               value={stats.critical_severity}
-              subtitle="D40 Deep Potholes"
+              subtitle="D40 structural cavities"
               icon={AlertOctagon}
               colorClass="text-rose-400"
               spotlightColor="red"
-              badgeText="HIGH RISK"
-              sparklineData={[2, 4, 3, 5, 4, 7, 8]}
             />
             <KPICard
               title="Active Fleet"
               value={stats.active_vehicles}
-              subtitle="Chennai Transit Buses"
+              subtitle="Monitored transit units"
               icon={Truck}
               colorClass="text-emerald-400"
               spotlightColor="emerald"
-              badgeText={stats.is_seed ? "DEMO SEED" : "ONLINE"}
-              sparklineData={[5, 5, 5, 5, 5, 5, 5]}
             />
           </div>
 
-          {/* Real-Time Urban Traffic & Flow Intelligence Strip */}
-          <div className="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-xl p-2.5 flex items-center justify-between text-xs font-mono shadow-sm shrink-0">
+          {/* Traffic & Flow Summary Strip */}
+          <div className="bg-[#0D1017]/90 border border-white/[0.08] rounded-xl p-2.5 flex items-center justify-between text-xs font-mono shrink-0">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400">
                 <Car className="w-3.5 h-3.5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Vehicles Today</div>
-                <div className="font-bold text-slate-100">{trafficStats.vehicles_today.toLocaleString()}</div>
+                <div className="text-[10px] text-zinc-400">Vehicles</div>
+                <div className="font-semibold text-zinc-100 tabular-nums">{trafficStats.vehicles_today.toLocaleString()}</div>
               </div>
             </div>
 
-            <div className="w-[1px] h-6 bg-white/10" />
+            <div className="w-px h-6 bg-white/[0.08]" />
 
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
                 <Users className="w-3.5 h-3.5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Pedestrians</div>
-                <div className="font-bold text-slate-100">{trafficStats.pedestrians_today.toLocaleString()}</div>
+                <div className="text-[10px] text-zinc-400">Pedestrians</div>
+                <div className="font-semibold text-zinc-100 tabular-nums">{trafficStats.pedestrians_today.toLocaleString()}</div>
               </div>
             </div>
 
-            <div className="w-[1px] h-6 bg-white/10" />
+            <div className="w-px h-6 bg-white/[0.08]" />
 
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400">
                 <Flame className="w-3.5 h-3.5" />
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">Avg Density</div>
-                <div className="font-bold text-amber-400 text-[11px]">{trafficStats.average_density}</div>
+                <div className="text-[10px] text-zinc-400">Density</div>
+                <div className="font-semibold text-amber-400 text-[11px]">{trafficStats.average_density}</div>
               </div>
             </div>
           </div>
 
-          {/* Sidebar View Tabs (Queue & Live Feed vs ANPR Incidents vs Corridor Analytics) */}
-          <div className="flex items-center p-1 bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-xl text-xs font-mono shrink-0 shadow-sm relative">
+          {/* Sidebar View Tabs */}
+          <div className="flex items-center p-1 bg-[#0D1017]/90 border border-white/[0.08] rounded-xl text-xs font-mono shrink-0 relative">
             {(
               [
                 { id: 'queue', label: 'Queue', icon: ListOrdered },
@@ -391,7 +360,8 @@ export default function CommandCenterPage() {
             })}
           </div>
 
-          {/* Tab Content with Fluid Animations */}
+          {/* Scrollable Sidebar Tab Content */}
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
           <AnimatePresence mode="wait">
             {sidebarTab === 'queue' && (
               <motion.div
@@ -400,9 +370,8 @@ export default function CommandCenterPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="flex flex-col gap-2.5"
+                className="flex flex-col gap-2.5 pb-2"
               >
-                {/* Edge AI Hardware Cockpit — GAP 3 Proof */}
                 <HardwareCockpit />
                 <ClusterTable
                   clusters={clusters}
@@ -462,51 +431,54 @@ export default function CommandCenterPage() {
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
         </aside>
 
         {/* Center/Right: WebGIS Map Canvas & Unified Workstation Area */}
         <main
           className={cn(
-            'flex-1 flex flex-col rounded-2xl overflow-hidden border border-white/10 bg-slate-950/40 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.10)] relative',
+            'flex-1 min-w-0 flex flex-col rounded-xl overflow-hidden border border-white/[0.08] bg-[#0D1017] xl:h-full xl:min-h-0 relative shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]',
             mobileTab !== 'map' && 'hidden xl:flex'
           )}
         >
-          {/* Single-Row Unified Map Control Ribbon (NEVER WRAPS) */}
-          <div className="bg-slate-950/70 backdrop-blur-2xl border-b border-white/10 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30 select-none overflow-visible flex-nowrap whitespace-nowrap shadow-xs relative">
+          {/* Single-Row Unified Map Control Ribbon */}
+          <div className="bg-[#090C12] border-b border-white/[0.08] px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30 overflow-visible flex-nowrap whitespace-nowrap relative">
             {/* Left Section: Region Title & View Mode Tabs */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-200 bg-white/[0.05] backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 shadow-xs">
-                <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                <span>{selectedCity.displayName}</span>
-                <span className="text-slate-500 hidden sm:inline">•</span>
-                <span className="text-[10px] text-slate-400 font-normal hidden sm:inline">EPSG:4326</span>
+            <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-mono font-semibold text-zinc-200 bg-white/[0.05] px-2 py-1 rounded-lg border border-white/[0.08]">
+                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>{selectedCity.name}</span>
+                <span className="text-zinc-600 hidden 2xl:inline">•</span>
+                <span className="text-[10px] text-zinc-400 font-normal hidden 2xl:inline">EPSG:4326</span>
               </div>
 
               {/* Workstation Mode Switcher */}
-              <div className="hidden xl:flex items-center bg-white/[0.04] backdrop-blur-md border border-white/10 p-0.5 rounded-lg text-xs font-mono">
+              <div className="hidden xl:flex items-center bg-white/[0.04] border border-white/[0.08] p-0.5 rounded-lg text-[11px] font-mono">
                 <button
+                  type="button"
                   onClick={() => setWorkstationMode('full-gis')}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all',
+                    'flex items-center gap-1 px-2 py-0.5 rounded-md transition-colors cursor-pointer',
                     workstationMode === 'full-gis'
-                      ? 'bg-zinc-100 text-zinc-950 font-bold shadow-xs border border-zinc-200'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   )}
                 >
                   <Layout className="w-3 h-3" />
-                  <span>Full Map</span>
+                  <span>Map</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setWorkstationMode('split-ops')}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all',
+                    'flex items-center gap-1 px-2 py-0.5 rounded-md transition-colors cursor-pointer',
                     workstationMode === 'split-ops'
-                      ? 'bg-zinc-100 text-zinc-950 font-bold shadow-xs border border-zinc-200'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   )}
                 >
                   <Columns className="w-3 h-3" />
-                  <span>Split 3D</span>
+                  <span>Split</span>
                 </button>
               </div>
             </div>
@@ -578,7 +550,7 @@ export default function CommandCenterPage() {
             <div className="flex items-center gap-1.5 shrink-0">
               <Link
                 href="/capture"
-                className="bg-zinc-100 hover:bg-white text-zinc-950 px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs font-mono transition-all font-bold border border-zinc-200 shadow-xs active:scale-95"
+                className="bg-zinc-100 hover:bg-white text-zinc-950 px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-mono transition-colors font-semibold"
                 title="Launch phone camera windshield dashcam"
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -586,46 +558,49 @@ export default function CommandCenterPage() {
               </Link>
 
               <button
+                type="button"
                 onClick={() => setShowCameraGridModal(true)}
-                className="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs font-mono backdrop-blur-md transition-all font-bold shadow-xs active:scale-95"
-                title="View Live Dashcam AI Multi-Model Stream (Port 8001)"
+                className="bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-mono transition-colors font-semibold cursor-pointer"
+                title="View Edge AI Multi-Model Dashcam Stream"
               >
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <Video className="w-3.5 h-3.5 text-amber-300" />
+                <Video className="w-3.5 h-3.5 text-amber-400" />
                 <span>Live Cam</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowCockpitModal(true)}
-                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-200 px-2 py-1 rounded-lg flex items-center gap-1.5 text-xs font-mono backdrop-blur-md transition-all shadow-xs"
-                title="View live 3D highway edge cockpit perspective"
+                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-200 px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-mono transition-colors cursor-pointer"
+                title="View 3D highway edge cockpit simulation"
               >
-                <Camera className="w-3.5 h-3.5 text-slate-400" />
-                <span className="hidden sm:inline">3D Cockpit</span>
+                <Camera className="w-3.5 h-3.5 text-zinc-400" />
+                <span className="hidden sm:inline">3D View</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowExecutiveBrief(!showExecutiveBrief)}
-                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-200 px-2 py-1 rounded-lg flex items-center gap-1.5 text-xs font-mono backdrop-blur-md transition-all hidden sm:flex shadow-xs"
-                title="View SIH26124 Executive Architecture Brief"
+                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-200 px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-mono transition-colors hidden sm:flex cursor-pointer"
+                title="View SIH26124 System Architecture Brief"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-                <span>BEL Brief</span>
+                <span>Brief</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowRPIModal(!showRPIModal)}
-                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-200 px-2 py-1 rounded-lg flex items-center gap-1.5 text-xs font-mono backdrop-blur-md transition-all hidden md:flex shadow-xs"
+                className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-200 px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-mono transition-colors hidden md:flex cursor-pointer"
                 title="View Road Priority Index scoring formula"
               >
                 <Calculator className="w-3 h-3 text-amber-400" />
-                <span>RPI Formula</span>
+                <span>RPI</span>
               </button>
             </div>
           </div>
 
-          {/* Map & Cockpit Viewport — fixed height so map is always visible */}
-          <div className="w-full flex overflow-hidden relative" style={{ height: 'min(72vh, 860px)' }}>
+          {/* Map & Cockpit Viewport — stretches to fill remaining workstation height */}
+          <div className="flex-1 min-h-[480px] xl:min-h-0 w-full flex overflow-hidden relative">
             {workstationMode === 'split-ops' && (
               <div className="w-1/2 h-full border-r border-white/10 p-2 relative bg-slate-950/80">
                 <div className="absolute top-2 left-3 z-10 text-[10px] font-mono text-slate-300 font-bold flex items-center gap-1.5 bg-slate-900/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md shadow-xs">
@@ -653,33 +628,33 @@ export default function CommandCenterPage() {
               </ErrorBoundary>
             </div>
 
-            {/* Bottom Map Legend (Frosted Glass positioning) */}
+            {/* Bottom Map Legend */}
             <div className="absolute bottom-3 left-3 z-10 pointer-events-none flex items-center gap-2">
-              <div className="bg-slate-950/65 backdrop-blur-xl border border-white/15 px-3 py-1.5 rounded-xl flex items-center gap-3 text-xs font-mono pointer-events-auto shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.1)]">
+              <div className="bg-[#090C12]/90 backdrop-blur-md border border-white/[0.1] px-3 py-1.5 rounded-lg flex items-center gap-3 text-xs font-mono pointer-events-auto shadow-lg">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]" />
-                  <span className="text-[10.5px] text-slate-200 font-medium">Critical (D40)</span>
+                  <span className="w-2 h-2 rounded-full bg-rose-500" />
+                  <span className="text-[10.5px] text-zinc-200 font-medium">Critical (D40)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]" />
-                  <span className="text-[10.5px] text-slate-200 font-medium">Alligator Crack (D20)</span>
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <span className="text-[10.5px] text-zinc-200 font-medium">Alligator Crack (D20)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-zinc-400 shadow-[0_0_6px_rgba(161,161,170,0.6)]" />
-                  <span className="text-[10.5px] text-slate-200 font-medium">Linear (D00/D10)</span>
+                  <span className="w-2 h-2 rounded-full bg-zinc-400" />
+                  <span className="text-[10.5px] text-zinc-200 font-medium">Linear (D00/D10)</span>
                 </div>
                 <div className="hidden sm:flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
-                  <span className="text-[10.5px] text-slate-200 font-medium">Resolved Ticket</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="text-[10.5px] text-zinc-200 font-medium">Resolved</span>
                 </div>
               </div>
 
-              <div className="hidden xl:flex items-center gap-2 bg-slate-950/65 backdrop-blur-xl border border-white/15 px-2.5 py-1.5 rounded-xl text-[10.5px] font-mono text-slate-300 pointer-events-auto shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.1)]">
-                <span>🏥 Hospitals: {selectedCity.hospitals}</span>
-                <span className="text-slate-600">•</span>
-                <span>🎓 Universities: {selectedCity.universities}</span>
-                <span className="text-slate-600">•</span>
-                <span>🛣️ Arterials: 8</span>
+              <div className="hidden 2xl:flex items-center gap-2 bg-[#090C12]/90 backdrop-blur-md border border-white/[0.1] px-2.5 py-1.5 rounded-lg text-[10.5px] font-mono text-zinc-300 pointer-events-auto shadow-lg tabular-nums">
+                <span>Hospitals: {selectedCity.hospitals}</span>
+                <span className="text-zinc-600">•</span>
+                <span>Universities: {selectedCity.universities}</span>
+                <span className="text-zinc-600">•</span>
+                <span>Arterials: 8</span>
               </div>
             </div>
           </div>
@@ -725,27 +700,32 @@ export default function CommandCenterPage() {
               </motion.div>
             )}
 
-            {/* SIH Executive Brief Modal */}
+            {/* SIH Architecture Brief Modal */}
             {showExecutiveBrief && (
               <motion.div
                 key="executiveBriefModal"
-                initial={{ opacity: 0, scale: 0.95 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label="System Architecture Brief"
+                initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="absolute inset-x-6 top-8 bottom-8 z-30 bg-slate-950/80 backdrop-blur-3xl border border-white/15 rounded-2xl p-6 shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.15)] overflow-y-auto custom-scrollbar font-mono text-xs flex flex-col justify-between"
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="absolute inset-x-6 top-8 bottom-8 z-30 bg-[#0B0E14]/95 backdrop-blur-2xl border border-white/[0.12] rounded-2xl p-6 shadow-2xl overflow-y-auto custom-scrollbar font-mono text-xs flex flex-col justify-between overscroll-contain"
               >
                 <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="w-5 h-5 text-amber-400" />
-                      <span className="text-sm font-bold text-slate-100">
-                        SIH26124 • BHARAT ELECTRONICS LIMITED (BEL) EXECUTIVE BRIEF
+                      <span className="text-sm font-bold text-zinc-100">
+                        VIGILANCE • SIH26124 SYSTEM ARCHITECTURE BRIEF
                       </span>
                     </div>
                     <button
+                      type="button"
                       onClick={() => setShowExecutiveBrief(false)}
-                      className="p-1 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-slate-100 transition"
+                      aria-label="Close Architecture Brief"
+                      className="p-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-100 transition cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -795,11 +775,14 @@ export default function CommandCenterPage() {
             {showRPIModal && (
               <motion.div
                 key="rpiModal"
-                initial={{ opacity: 0, scale: 0.95 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Road Priority Index Formula"
+                initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="absolute inset-x-8 top-12 bottom-12 z-30 bg-slate-950/80 backdrop-blur-3xl border border-white/15 rounded-2xl p-6 shadow-[0_25px_60px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.15)] overflow-y-auto custom-scrollbar font-mono text-xs flex flex-col justify-between"
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="absolute inset-x-8 top-12 bottom-12 z-30 bg-[#0B0E14]/95 backdrop-blur-2xl border border-white/[0.12] rounded-2xl p-6 shadow-2xl overflow-y-auto custom-scrollbar font-mono text-xs flex flex-col justify-between overscroll-contain"
               >
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -874,18 +857,25 @@ export default function CommandCenterPage() {
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.95 }}
-              className="fixed bottom-5 right-5 z-50 flex items-center gap-3 p-3 rounded-xl bg-slate-950/95 backdrop-blur-2xl border border-amber-500/40 shadow-[0_10px_35px_rgba(0,0,0,0.8),0_0_15px_rgba(245,158,11,0.2)] font-mono text-xs max-w-sm pointer-events-auto"
+              className="fixed bottom-12 right-5 z-50 flex items-center gap-3 p-3 rounded-xl bg-[#0D1017]/95 backdrop-blur-xl border border-amber-500/35 shadow-xl font-mono text-xs max-w-sm pointer-events-auto"
             >
-              <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
+              <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
                 <Check className="w-4 h-4 text-amber-400" />
               </div>
               <div className="flex-1">
-                <div className="font-bold text-slate-100">{toast.title}</div>
-                <div className="text-[11px] text-slate-300">{toast.message}</div>
+                <div className="font-semibold text-zinc-100">{toast.title}</div>
+                <div className="text-[11px] text-zinc-400">{toast.message}</div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
+
+        <ConnectionStatus
+          isConnected={isConnected}
+          backendAvailable={backendAvailable}
+          lastUpdated={lastUpdated}
+          className="hidden xl:flex shrink-0"
+        />
       </div>
     </AnimatedLayout>
   );
