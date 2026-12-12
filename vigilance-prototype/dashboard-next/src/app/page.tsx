@@ -155,7 +155,7 @@ export default function CommandCenterPage() {
     return () => window.removeEventListener('keydown', onEscape);
   }, [showExecutiveBrief, showRPIModal, showCockpitModal, showCameraGridModal]);
   const [workstationMode, setWorkstationMode] = useState<WorkstationMode>('full-gis');
-  const [activeMapStyle, setActiveMapStyle] = useState<string>('mapboxDark');
+  const [activeMapStyle, setActiveMapStyle] = useState<string>('esriDark');
   const [showLayerDropdown, setShowLayerDropdown] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('queue');
   const [mobileTab, setMobileTab] = useState<'map' | 'telemetry'>('map');
@@ -190,7 +190,7 @@ export default function CommandCenterPage() {
 
   return (
     <AnimatedLayout>
-      <div className="flex flex-col min-h-screen xl:h-screen w-full bg-[#07090D] text-zinc-100 overflow-x-hidden xl:overflow-hidden font-sans relative">
+      <div className="flex flex-col min-h-screen xl:h-screen w-full bg-[#07090D] text-zinc-100 overflow-x-hidden xl:overflow-hidden font-sans relative pb-16 md:pb-0">
       {/* 1. Master Header Bar */}
       <Header
         activeVehicles={stats.active_vehicles}
@@ -244,8 +244,8 @@ export default function CommandCenterPage() {
         </div>
       </div>
 
-      {/* 2. Main Workstation Grid — viewport-locked two-column layout on desktop */}
-      <div className="flex-1 min-h-0 flex flex-col xl:flex-row gap-3 p-3 z-10 overflow-hidden">
+      {/* 2. Main Workstation Grid — viewport-locked on desktop, scrollable below xl */}
+      <div className="flex-1 min-h-0 flex flex-col xl:flex-row gap-3 p-3 z-10 overflow-y-auto xl:overflow-hidden">
         {/* Left Sidebar: Executive KPIs + Tabbed Operations / Analytics */}
         <aside
           className={cn(
@@ -599,33 +599,35 @@ export default function CommandCenterPage() {
             </div>
           </div>
 
-          {/* Map & Cockpit Viewport — stretches to fill remaining workstation height */}
-          <div className="flex-1 min-h-[480px] xl:min-h-0 w-full flex overflow-hidden relative">
-            {workstationMode === 'split-ops' && (
-              <div className="w-1/2 h-full border-r border-white/10 p-2 relative bg-slate-950/80">
-                <div className="absolute top-2 left-3 z-10 text-[10px] font-mono text-slate-300 font-bold flex items-center gap-1.5 bg-slate-900/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md shadow-xs">
-                  <Camera className="w-3 h-3 text-amber-400" />
-                  <span>3D WINDSHIELD HUD</span>
+          {/* Map & Cockpit Viewport — definite bounds on all viewports including < xl and Safari */}
+          <div className="relative flex-1 w-full min-h-[520px] xl:min-h-0 overflow-hidden">
+            <div className="absolute inset-0 flex overflow-hidden">
+              {workstationMode === 'split-ops' && (
+                <div className="w-1/2 h-full border-r border-white/10 p-2 relative bg-slate-950/80">
+                  <div className="absolute top-2 left-3 z-10 text-[10px] font-mono text-slate-300 font-bold flex items-center gap-1.5 bg-slate-900/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md shadow-xs">
+                    <Camera className="w-3 h-3 text-amber-400" />
+                    <span>3D WINDSHIELD HUD</span>
+                  </div>
+                  <ErrorBoundary fallbackTitle="3D Windshield Cockpit Error">
+                    <EdgeCockpit3D
+                      vehicleId="BUS-TN01-1042"
+                      roadName="GST Road (NH-32)"
+                    />
+                  </ErrorBoundary>
                 </div>
-                <ErrorBoundary fallbackTitle="3D Windshield Cockpit Error">
-                  <EdgeCockpit3D
-                    vehicleId="BUS-TN01-1042"
-                    roadName="GST Road (NH-32)"
+              )}
+
+              <div className={`${workstationMode === 'split-ops' ? 'w-1/2' : 'w-full'} h-full relative`}>
+                <ErrorBoundary fallbackTitle="GIS Map Canvas Error">
+                  <WebGISMap
+                    clusters={clusters}
+                    onStatusChange={updateStatus}
+                    selectedClusterId={selectedCluster?.id}
+                    activeMapStyle={activeMapStyle}
+                    onMapStyleChange={setActiveMapStyle}
                   />
                 </ErrorBoundary>
               </div>
-            )}
-
-            <div className={`${workstationMode === 'split-ops' ? 'w-1/2' : 'w-full'} h-full relative`}>
-              <ErrorBoundary fallbackTitle="GIS Map Canvas Error">
-                <WebGISMap
-                  clusters={clusters}
-                  onStatusChange={updateStatus}
-                  selectedClusterId={selectedCluster?.id}
-                  activeMapStyle={activeMapStyle}
-                  onMapStyleChange={setActiveMapStyle}
-                />
-              </ErrorBoundary>
             </div>
 
             {/* Bottom Map Legend */}

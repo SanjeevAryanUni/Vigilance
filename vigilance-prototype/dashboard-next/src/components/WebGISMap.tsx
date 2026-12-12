@@ -239,7 +239,7 @@ export const MAP_STYLES: Record<string, { label: string; style: maplibregl.Style
   },
 };
 
-const DEFAULT_STYLE = MAPBOX_TOKEN ? 'mapboxDark' : 'esriDark';
+const DEFAULT_STYLE = 'esriDark';
 
 function escapeHtml(val: unknown): string {
   if (val === null || val === undefined) return '';
@@ -257,6 +257,7 @@ export default function WebGISMap({
   selectedClusterId,
   className,
   activeMapStyle = DEFAULT_STYLE,
+  onMapStyleChange,
 }: WebGISMapProps) {
   const [isMapReady, setIsMapReady] = useState(false);
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -264,8 +265,15 @@ export default function WebGISMap({
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const poiMarkersRef = useRef<maplibregl.Marker[]>([]);
   const clustersRef = useRef<Cluster[]>(clusters);
+  const hasMountedStyleRef = useRef(false);
+  const currentStyleRef = useRef(activeMapStyle || DEFAULT_STYLE);
+  const fallbackAttemptedRef = useRef<Set<string>>(new Set());
 
   const currentStyle = activeMapStyle || DEFAULT_STYLE;
+
+  useEffect(() => {
+    currentStyleRef.current = currentStyle;
+  }, [currentStyle]);
 
   // Keep the ref in sync with the latest clusters prop
   useEffect(() => {
@@ -527,6 +535,7 @@ export default function WebGISMap({
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    let disposed = false;
     maplibregl.setWorkerUrl('/workers/maplibre-gl-worker.mjs');
     const initialStyleKey = MAP_STYLES[currentStyle] ? currentStyle : DEFAULT_STYLE;
 
@@ -543,15 +552,50 @@ export default function WebGISMap({
     // Scale bottom-left
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
-    map.on('load', () => {
+    const revealAndPopulate = () => {
+      if (disposed) return;
       map.resize();
       addPOIMarkers(map);
       addMarkers(map, clustersRef.current);
       setIsMapReady(true);
+    };
+
+    map.on('load', revealAndPopulate);
+    map.once('styledata', () => {
+      if (!disposed) {
+        map.resize();
+        setIsMapReady(true);
+      }
     });
 
+    // Auto-fallback if a tile source fails or is blocked on the client network
+    map.on('error', () => {
+      if (disposed) return;
+      const active = currentStyleRef.current;
+      if (active.startsWith('mapbox') && !fallbackAttemptedRef.current.has('esriDark')) {
+        fallbackAttemptedRef.current.add('esriDark');
+        currentStyleRef.current = 'esriDark';
+        map.setStyle(MAP_STYLES.esriDark.style);
+        onMapStyleChange?.('esriDark');
+        setIsMapReady(true);
+      } else if (active === 'esriDark' && !fallbackAttemptedRef.current.has('osmStandard')) {
+        fallbackAttemptedRef.current.add('osmStandard');
+        currentStyleRef.current = 'osmStandard';
+        map.setStyle(MAP_STYLES.osmStandard.style);
+        onMapStyleChange?.('osmStandard');
+        setIsMapReady(true);
+      }
+    });
+
+    // Safety timer so slow tile CDNs never trap the map behind a spinner
+    const readyTimer = setTimeout(() => {
+      revealAndPopulate();
+    }, 900);
+
     const resizeObserver = new ResizeObserver(() => {
-      map.resize();
+      if (!disposed) {
+        map.resize();
+      }
     });
     if (mapContainer.current) {
       resizeObserver.observe(mapContainer.current);
@@ -560,6 +604,8 @@ export default function WebGISMap({
     mapRef.current = map;
 
     return () => {
+      disposed = true;
+      clearTimeout(readyTimer);
       resizeObserver.disconnect();
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
@@ -569,8 +615,12 @@ export default function WebGISMap({
     };
   }, []);
 
-  // Handle Dynamic Map Style Switching from props
+  // Handle Dynamic Map Style Switching only after initial mount
   useEffect(() => {
+    if (!hasMountedStyleRef.current) {
+      hasMountedStyleRef.current = true;
+      return;
+    }
     const map = mapRef.current;
     if (!map || !MAP_STYLES[currentStyle]) return;
 
@@ -610,9 +660,9 @@ export default function WebGISMap({
   }, [selectedClusterId, clusters]);
 
   return (
-    <div className={`w-full h-full relative rounded-xl overflow-hidden bg-slate-950 ${className || ''}`}>
+    <div className={`w-full h-full min-h-[480px] xl:min-h-0 relative rounded-xl overflow-hidden bg-slate-950 ${className || ''}`}>
       {!isMapReady && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm pointer-events-none">
           <div className="flex flex-col items-center gap-2.5">
             <div className="w-7 h-7 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
             <span className="text-[10.5px] font-mono text-amber-400 tracking-wider">CONNECTING GIS ENGINE...</span>
@@ -621,7 +671,7 @@ export default function WebGISMap({
       )}
       <div
         ref={mapContainer}
-        className={`w-full h-full absolute inset-0 transition-opacity duration-700 ${
+        className={`w-full h-full absolute inset-0 transition-opacity duration-300 ${
           isMapReady ? 'opacity-100' : 'opacity-0'
         }`}
       />

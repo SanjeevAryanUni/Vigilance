@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import PageTransition from "@/components/PageTransition";
 import MobileBottomNav from "@/components/MobileBottomNav";
+import ServiceWorkerCleanup from "@/components/ServiceWorkerCleanup";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -51,6 +52,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-slate-950 text-slate-100 pb-14 md:pb-0`}
       >
+        <ServiceWorkerCleanup />
         <PageTransition>
           {children}
         </PageTransition>
