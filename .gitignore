@@ -53,6 +53,9 @@ pgdata/
 *.swp
 *.swo
 
+# Local brag video build workspace (final deliverables tracked in images/)
+brag-output/
+
 # Temporary files
 scratch/
 tmp/

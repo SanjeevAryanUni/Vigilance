@@ -20,6 +20,15 @@ By mounting sub-₹3,000 edge camera units on existing public transit fleets (bu
 
 ---
 
+## 🎬 20-Second Intro & Architecture Walkthrough
+
+[![VIGILANCE — 20s Intro & Explainer Video](images/vigilance_poster.jpg)](https://github.com/SanjeevAryanUni/Vigilance/raw/main/images/vigilance_demo.mp4)
+
+> **Watch walkthrough:** [`images/vigilance_demo.mp4`](https://github.com/SanjeevAryanUni/Vigilance/raw/main/images/vigilance_demo.mp4) (20s • `1920×1080` • `30 fps` • Live demo: [vigilance-sih.vercel.app](https://vigilance-sih.vercel.app))  
+> *Music: Sascha Ende, [ende.app](https://ende.app/en) (CC BY 4.0) • SFX: Kenney (CC0)*
+
+---
+
 ## 🚀 Key Innovation & Architectural Pillars
 
 1. **Zero New Fleet Capex:** Reuses India's existing 63+ lakh km public transit network instead of deploying ₹50–80 Lakh dedicated LiDAR survey cars.
@@ -97,7 +106,9 @@ By mounting sub-₹3,000 edge camera units on existing public transit fleets (bu
 │   ├── VIGILANCE_SIH2026_BEL_Refreshed.pptx   # ⭐ Master Canonical Deck (BEL / SIH26124)
 │   └── archive/                    # Historical iterations & draft backups
 │
-├── images/                         # 🖼️ High-Res Presentation Assets
+├── images/                         # 🖼️ High-Res Presentation & Demo Assets
+│   ├── vigilance_demo.mp4          # 20s Intro & Architecture Explainer Video
+│   ├── vigilance_poster.jpg        # Video Poster Frame (WebGIS Reveal)
 │   ├── bus_camera_setup.jpg        # Edge AI dashcam unit
 │   ├── gis_dashboard_heatmap.jpg   # WebGIS command center map
 │   ├── indian_road_potholes.jpg    # Road distress hazard
